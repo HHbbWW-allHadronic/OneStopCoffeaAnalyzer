@@ -2,21 +2,21 @@
 
 {%- macro signalmc_pipelines() %}
 
-      - withHLT_ObjDef13
-      - withHLT_ObjDef14
+      - withHLT_Reg13
+      - withHLT_Reg14
 {%- endmacro %}
 
 {%- macro mc_pipelines() %}
 
-      - withHLT_ObjDef13
-      - withHLT_ObjDef14
+      - withHLT_Reg13
+      - withHLT_Reg14
 {%- endmacro %}
 
 {%- macro data_pipelines() %}
 
 
-      - withHLT_ObjDef13
-      - withHLT_ObjDef14
+      - withHLT_Reg13
+      - withHLT_Reg14
 {%- endmacro %}
 
 
@@ -25,7 +25,7 @@ common_histograms: &common_histograms
 
   - module_name: SimpleHistogram
     hist_name: gJetCvsBtag
-    input_cols: [goodJet.btagUParTAK4CvB]
+    input_cols: [highJet.btagUParTAK4CvB]
     axes:
       - name: "Jet CvsB Score"
         start: 0
@@ -35,7 +35,7 @@ common_histograms: &common_histograms
 
   - module_name: SimpleHistogram
     hist_name: JetCvsLtag
-    input_cols: [goodJet.btagUParTAK4CvL]
+    input_cols: [highJet.btagUParTAK4CvL]
     axes:
       - name: "Jet CvsL Score"
         start: 0
@@ -45,7 +45,7 @@ common_histograms: &common_histograms
 
   - module_name: SimpleHistogram
     hist_name: JetCvsnBtag
-    input_cols: [goodJet.btagUParTAK4CvNotB]
+    input_cols: [highJet.btagUParTAK4CvNotB]
     axes:
       - name: "Jet CvsnB Score"
         start: 0
@@ -53,20 +53,20 @@ common_histograms: &common_histograms
         bins: 20
 
   - module_name: FourVecHistograms
-    input_col: MedC
+    input_col: MedC_high
     hist_name: MedC
 
   - module_name: HCQuarkMaker
-    input_col: goodJet
-    output_col: MedC
-    notc_col: notC_med
-    output_mask_col: goodJet.isMedC
+    input_col: highJet
+    output_col: MedC_high
+    notc_col: notC_med_high
+    output_mask_col: highJet.isMedC
     working_point: "M"
 
 
   - module_name: SimpleHistogram
     hist_name: MedCN
-    input_cols: [NMedC]
+    input_cols: [NMedC_high]
     axes:
       - name: "$N_{c}$"
         start: -0.5
@@ -76,7 +76,7 @@ common_histograms: &common_histograms
 
   - module_name: JetVarRankHistograms
     hist_name: Jet_isMedC_Ranked
-    input_col: goodJet.isMedC
+    input_col: highJet.isMedC
     axis:
       name: "Is C-Jet_{idx}"
       start: -0.5
@@ -85,8 +85,8 @@ common_histograms: &common_histograms
 
 
   - module_name: FractionHC
-    input_col_num: NMedC
-    input_col_den: NJet
+    input_col_num: NMedC_high
+    input_col_den: NJet_high
     output_col: MyFractionCol
  
   - module_name: SimpleHistogram
@@ -100,7 +100,7 @@ common_histograms: &common_histograms
 
 #  - module_name: JetVarRankHistograms
 #    hist_name: MedC_pt
-#    input_col: MedC.pt 
+#    input_col: MedC_high.pt 
 #    axis: 
 #      name: "Jet $Pt_{c,idx}$"
 #      start: 0
@@ -109,12 +109,12 @@ common_histograms: &common_histograms
 
 
   - module_name: FourVecHistograms
-    input_col: TightC
+    input_col: TightC_high
     hist_name: TightC
 
   - module_name: SimpleHistogram
     hist_name: TightCN
-    input_cols: [NTightC]
+    input_cols: [NTightC_high]
     axes:
       - name: "$N_{b}$"
         start: -0.5
@@ -123,7 +123,7 @@ common_histograms: &common_histograms
 
   - module_name: JetVarRankHistograms
     hist_name: gJetCvsBtag
-    input_col: goodJet.btagUParTAK4CvB
+    input_col: highJet.btagUParTAK4CvB
     axis:
       name: "Jet $CvsB Score_{idx}$"
       start: 0
@@ -132,7 +132,7 @@ common_histograms: &common_histograms
 
   - module_name: JetVarRankHistograms
     hist_name: JetCvsLtag
-    input_col: goodJet.btagUParTAK4CvL
+    input_col: highJet.btagUParTAK4CvL
     axis:
       name: "Jet $CvsL Score_{idx}$"
       start: 0
@@ -186,33 +186,33 @@ analyzer:
     - *NoSelection
     - *common_histograms
 
-  withHLT_ObjDef1:
-    - *withHLT_ObjDef1
+  withHLT_Reg1:
+    - *withHLT_Reg1
     - *common_histograms
 
-  noHLT_ObjDef1:
-    - *noHLT_ObjDef1
+  noHLT_Reg1:
+    - *noHLT_Reg1
     - *common_histograms
 
-  withHLT_ObjDef2:
-    - *withHLT_ObjDef2
+  withHLT_Reg2:
+    - *withHLT_Reg2
     - *common_histograms
 
-  withHLT_ObjDef3:
-    - *withHLT_ObjDef3
+  withHLT_Reg3:
+    - *withHLT_Reg3
     - *common_histograms
 
-  withHLT_ObjDef4:
-    - *withHLT_ObjDef4
+  withHLT_Reg4:
+    - *withHLT_Reg4
     - *common_histograms 
 
 
-  withHLT_ObjDef13:
-    - *withHLT_ObjDef13
+  withHLT_Reg13:
+    - *withHLT_Reg13
     - *common_histograms
 
-  withHLT_ObjDef14:
-    - *withHLT_ObjDef14
+  withHLT_Reg14:
+    - *withHLT_Reg14
     - *common_histograms
 
 

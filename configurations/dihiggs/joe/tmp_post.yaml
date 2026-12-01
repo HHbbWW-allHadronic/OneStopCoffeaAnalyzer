@@ -108,19 +108,19 @@ Postprocessing:
         group: {era.name: "*", name: "*"}
         subgroups:
           denominator:
-            select: {pipeline: noHLT_ObjDef9}
+            select: {pipeline: noHLT_Reg9}
             transforms:
               - name: FormatTitle
                 title_format: "{pipeline}"
           numerator:
-            select: {pipeline: withHLT_ObjDef9}
+            select: {pipeline: withHLT_Reg9}
             transforms:
               - name: FormatTitle
                 title_format: "{pipeline}"
         transforms:
           - name: SelectAxesValues
             select_axes_values: {"variation": "central"}
-      output_name: "plots/{era.name}/withHLT_ObjDef9/trigger_eff_{name}.png"
+      output_name: "plots/{era.name}/withHLT_Reg9/trigger_eff_{name}.png"
 
     - name: RatioPlot
       inputs:
@@ -141,14 +141,14 @@ Postprocessing:
               - name: FormatTitle
                 title_format: "{pipeline}"
           numerator:
-            select: {pipeline: withHLT_ObjDef9}
+            select: {pipeline: withHLT_Reg9}
             transforms:
               - name: FormatTitle
                 title_format: "{pipeline}"
         transforms:
           - name: SelectAxesValues
             select_axes_values: {"variation": "central"}
-      output_name: "plots/{era.name}/withHLT_ObjDef9/eff_{name}.png"
+      output_name: "plots/{era.name}/withHLT_Reg9/eff_{name}.png"
 
     - name: Histogram1D
       inputs:
@@ -171,13 +171,13 @@ Postprocessing:
             new_meta_fields:
               title: "AK4"
           - name: SumHistograms
-            sum_match_pattern: {name: "lowJetHT"}
-            new_meta_fields:
-              title: "lowJet"
-          - name: SumHistograms
-            sum_match_pattern: {name: "HT"}
+            sum_match_pattern: {name: "goodJetHT"}
             new_meta_fields:
               title: "goodJet"
+          - name: SumHistograms
+            sum_match_pattern: {name: "highJetHT"}
+            new_meta_fields:
+              title: "highJet"
           - name: SumHistograms
             sum_match_pattern: {name: "GenJetHT"}
             new_meta_fields:
@@ -219,14 +219,14 @@ Postprocessing:
         select:
           dataset_name: "ggHH2b2V6q*"
           name: "re:^(?!.*selection$|all_triggers$|.*2d).*"
-          pipeline: "re:^(FullSample|withHLT_ObjDef9)$"
+          pipeline: "re:^(FullSample|withHLT_Reg9)$"
         group: {era.name: "*", name: "*", dataset_name: "*"}
         transforms:
           - name: SelectAxesValues
             select_axes_values: {"variation": "central"}
           - name: FormatTitle
             title_format: "{pipeline}"
-      output_name: "plots/{era.name}/withHLT_ObjDef9/cdf_vs_FullSample_{name}_{dataset_name}"
+      output_name: "plots/{era.name}/withHLT_Reg9/cdf_vs_FullSample_{name}_{dataset_name}"
 
     - name: CDFPlot
       inputs:
@@ -244,11 +244,11 @@ Postprocessing:
         select:
           dataset_name: "ggHH2b2V6q*"
           name: "re:^(?!.*selection$|all_triggers$|.*2d).*"
-          pipeline: "re:^(FullSample|withHLT_ObjDef9_Matched)$"
+          pipeline: "re:^(FullSample|withHLT_Reg9_Matched)$"
         group: {era.name: "*", name: "*", dataset_name: "*"}
         transforms:
           - name: SelectAxesValues
             select_axes_values: {"variation": "central"}
           - name: FormatTitle
             title_format: "{pipeline}"
-      output_name: "plots/{era.name}/withHLT_ObjDef9_Matched/cdf_vs_FullSample_{name}_{dataset_name}"
+      output_name: "plots/{era.name}/withHLT_Reg9_Matched/cdf_vs_FullSample_{name}_{dataset_name}"

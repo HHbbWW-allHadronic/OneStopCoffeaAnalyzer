@@ -41,7 +41,7 @@ common_objects: &common_objects
 
   - module_name: HJetFilter
     input_col: Jet
-    output_col: goodJet
+    output_col: highJet
     include_pu_id: False
     include_jet_id: True
     min_pt: 25
@@ -49,7 +49,7 @@ common_objects: &common_objects
 
   - module_name: HJetFilter
     input_col: Jet
-    output_col: goodQvGJet
+    output_col: highQvGJet
     include_pu_id: False
     include_jet_id: True
     min_pt: 25
@@ -58,7 +58,7 @@ common_objects: &common_objects
 
   - module_name: HJetFilter
     input_col: Jet
-    output_col: lowJet
+    output_col: goodJet
     include_pu_id: False
     include_jet_id: True
     min_pt: 15
@@ -67,26 +67,33 @@ common_objects: &common_objects
 #  - module_name: DRVetoFilter
 #    input_col: tightElectronPreCleaning
 #    output_col: tightElectron
-#    veto_cols: [goodJet]
+#    veto_cols: [highJet]
 #    veto_dr: 0.4
 
 #  - module_name: DRVetoFilter
 #    input_col: looseElectronPreCleaning
 #    output_col: looseElectron
-#    veto_cols: [goodJet]
+#    veto_cols: [highJet]
 #    veto_dr: 0.4
 
 #  - module_name: DRVetoFilter
 #    input_col: tightMuonPreCleaning
 #    output_col: tightMuon
-#    veto_cols: [goodJet]
+#    veto_cols: [highJet]
 #    veto_dr: 0.4
 
 #  - module_name: DRVetoFilter
 #    input_col: looseMuonPreCleaning
 #   output_col: looseMuon
-#   veto_cols: [goodJet]
+#   veto_cols: [highJet]
 #   veto_dr: 0.4
+
+  - module_name: HBQuarkMaker
+    input_col: highJet
+    output_col: MedB_high
+    working_point: M
+    nontop2b: True
+    nontop2b_col: nontop2b_med_high
 
   - module_name: HBQuarkMaker
     input_col: goodJet
@@ -96,11 +103,11 @@ common_objects: &common_objects
     nontop2b_col: nontop2b_med
 
   - module_name: HBQuarkMaker
-    input_col: lowJet
-    output_col: MedB_low
-    working_point: M
+    input_col: highJet
+    output_col: TightB_high
+    working_point: T
     nontop2b: True
-    nontop2b_col: nontop2b_med_low
+    nontop2b_col: nontop2b_tight_high
 
   - module_name: HBQuarkMaker
     input_col: goodJet
@@ -109,80 +116,73 @@ common_objects: &common_objects
     nontop2b: True
     nontop2b_col: nontop2b_tight
 
-  - module_name: HBQuarkMaker
-    input_col: lowJet
-    output_col: TightB_low
-    working_point: T
-    nontop2b: True
-    nontop2b_col: nontop2b_tight_low
-
   - module_name: HCQuarkMaker
-    input_col: goodJet
-    output_col: MedC
+    input_col: highJet
+    output_col: MedC_high
     working_point: M
-    notc_col: notC_med
+    notc_col: notC_med_high
 
   - module_name: HCQuarkMaker
-    input_col: goodJet
-    output_col: TightC
+    input_col: highJet
+    output_col: TightC_high
     working_point: T
-    notc_col: notC_tight
+    notc_col: notC_tight_high
 
   - module_name: HT
     input_col: Jet
     output_col: AK4HT
 
   - module_name: HT
-    input_col: goodJet
-    output_col: HT
+    input_col: highJet
+    output_col: HT_high
 
   - module_name: HT
-    input_col: goodQvGJet
+    input_col: highQvGJet
     output_col: QvGHT
 
   - module_name: HT
-    input_col: lowJet
-    output_col: lowJetHT
+    input_col: goodJet
+    output_col: goodJetHT
 
   - module_name: Count
     input_col: Jet
     output_col: NAK4Jet
 
   - module_name: Count
-    input_col: goodJet
-    output_col: NJet
+    input_col: highJet
+    output_col: NJet_high
   
   - module_name: Count
-    input_col: goodQvGJet
+    input_col: highQvGJet
     output_col: NQvGJet
   
   - module_name: Count
-    input_col: lowJet
-    output_col: NlowJet
+    input_col: goodJet
+    output_col: NgoodJet
 
+  - module_name: Count
+    input_col: MedB_high
+    output_col: NMedB_high
+  
   - module_name: Count
     input_col: MedB
     output_col: NMedB
-  
+
   - module_name: Count
-    input_col: MedB_low
-    output_col: NMedB_low
+    input_col: TightB_high
+    output_col: NTightB_high
 
   - module_name: Count
     input_col: TightB
     output_col: NTightB
 
   - module_name: Count
-    input_col: TightB_low
-    output_col: NTightB_low
+    input_col: MedC_high
+    output_col: NMedC_high
 
   - module_name: Count
-    input_col: MedC
-    output_col: NMedC
-
-  - module_name: Count
-    input_col: TightC
-    output_col: NTightC
+    input_col: TightC_high
+    output_col: NTightC_high
 
   - module_name: Count
     input_col: looseMuon
@@ -206,7 +206,7 @@ hlt_selection: &hlt_selection
   - module_name: SimpleHLT
     triggers: [250HT4J2B]
   - module_name: ScalarCut
-    input_col: HT
+    input_col: HT_high
     selection_name: HT300
     min_val: 300
 
@@ -233,12 +233,12 @@ tightlep_medb_selection: &tightlep_medb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: MedB
+    input_col: MedB_high
     selection_name: 2b
     min_count: 2
 
@@ -256,12 +256,12 @@ looselep_medb_selection: &looselep_medb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: MedB
+    input_col: MedB_high
     selection_name: 2b
     min_count: 2
 
@@ -279,12 +279,12 @@ tightlep_tightb_selection: &tightlep_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
@@ -302,12 +302,12 @@ looselep_tightb_selection: &looselep_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
@@ -325,13 +325,13 @@ fivejet_medb_selection: &fivejet_medb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 5
     max_count: 5
 
   - module_name: NObjFilter
-    input_col: MedB
+    input_col: MedB_high
     selection_name: 2b
     min_count: 2
 
@@ -349,13 +349,13 @@ fivejet_tightb_selection: &fivejet_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 5
     max_count: 5
 
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
@@ -373,12 +373,12 @@ qvg_tightb_selection: &qvg_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodQvGJet
-    selection_name: njets
+    input_col: highQvGJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
@@ -396,7 +396,63 @@ qvg_medb_selection: &qvg_medb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodQvGJet
+    input_col: highQvGJet
+    selection_name: njets_high
+    min_count: 6
+
+  - module_name: NObjFilter
+    input_col: MedB_high
+    selection_name: 2b
+    min_count: 2
+
+goodjet_tightb_selection: &goodjet_tightb_selection
+  - module_name: NObjFilter
+    input_col: tightElectron
+    selection_name: zero_electron
+    min_count: 0
+    max_count: 0
+
+  - module_name: NObjFilter
+    input_col: tightMuon
+    selection_name: zero_muon
+    min_count: 0
+    max_count: 0
+
+  - module_name: NObjFilter
+    input_col: highJet
+    selection_name: njets_high
+    min_count: 4
+
+  - module_name: NObjFilter
+    input_col: goodJet
+    selection_name: njets
+    min_count: 6
+
+  - module_name: NObjFilter
+    input_col: TightB
+    selection_name: 2b
+    min_count: 2
+
+goodjet_medb_selection: &goodjet_medb_selection
+  - module_name: NObjFilter
+    input_col: tightElectron
+    selection_name: zero_electron
+    min_count: 0
+    max_count: 0
+
+  - module_name: NObjFilter
+    input_col: tightMuon
+    selection_name: zero_muon
+    min_count: 0
+    max_count: 0
+
+  - module_name: NObjFilter
+    input_col: highJet
+    selection_name: njets_high
+    min_count: 4
+
+  - module_name: NObjFilter
+    input_col: goodJet
     selection_name: njets
     min_count: 6
 
@@ -405,7 +461,7 @@ qvg_medb_selection: &qvg_medb_selection
     selection_name: 2b
     min_count: 2
 
-lowjet_tightb_selection: &lowjet_tightb_selection
+seven_goodjet_medb_selection: &seven_goodjet_medb_selection
   - module_name: NObjFilter
     input_col: tightElectron
     selection_name: zero_electron
@@ -419,77 +475,21 @@ lowjet_tightb_selection: &lowjet_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 4
-
-  - module_name: NObjFilter
-    input_col: lowJet
-    selection_name: njets_low
-    min_count: 6
-
-  - module_name: NObjFilter
-    input_col: TightB_low
-    selection_name: 2b
-    min_count: 2
-
-lowjet_medb_selection: &lowjet_medb_selection
-  - module_name: NObjFilter
-    input_col: tightElectron
-    selection_name: zero_electron
-    min_count: 0
-    max_count: 0
-
-  - module_name: NObjFilter
-    input_col: tightMuon
-    selection_name: zero_muon
-    min_count: 0
-    max_count: 0
 
   - module_name: NObjFilter
     input_col: goodJet
     selection_name: njets
-    min_count: 4
-
-  - module_name: NObjFilter
-    input_col: lowJet
-    selection_name: njets_low
-    min_count: 6
-
-  - module_name: NObjFilter
-    input_col: MedB_low
-    selection_name: 2b
-    min_count: 2
-
-seven_lowjet_medb_selection: &seven_lowjet_medb_selection
-  - module_name: NObjFilter
-    input_col: tightElectron
-    selection_name: zero_electron
-    min_count: 0
-    max_count: 0
-
-  - module_name: NObjFilter
-    input_col: tightMuon
-    selection_name: zero_muon
-    min_count: 0
-    max_count: 0
-
-  - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
-    min_count: 4
-
-  - module_name: NObjFilter
-    input_col: lowJet
-    selection_name: njets_low
     min_count: 7
 
   - module_name: NObjFilter
-    input_col: MedB_low
+    input_col: MedB
     selection_name: 2b
     min_count: 2
 
-seven_lowjet_tightb_selection: &seven_lowjet_tightb_selection
+seven_goodjet_tightb_selection: &seven_goodjet_tightb_selection
   - module_name: NObjFilter
     input_col: tightElectron
     selection_name: zero_electron
@@ -503,17 +503,17 @@ seven_lowjet_tightb_selection: &seven_lowjet_tightb_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 4
 
   - module_name: NObjFilter
-    input_col: lowJet
-    selection_name: njets_low
+    input_col: goodJet
+    selection_name: njets
     min_count: 7
 
   - module_name: NObjFilter
-    input_col: TightB_low
+    input_col: TightB
     selection_name: 2b
     min_count: 2
 
@@ -532,17 +532,17 @@ tightlep_2medc_selection: &tightlep_2medc_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: MedC
+    input_col: MedC_high
     selection_name: 2c
     min_count: 2
     
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
@@ -560,26 +560,26 @@ tightlep_1medc_selection: &tightlep_1medc_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: goodJet
-    selection_name: njets
+    input_col: highJet
+    selection_name: njets_high
     min_count: 6
 
   - module_name: NObjFilter
-    input_col: MedC
+    input_col: MedC_high
     selection_name: 1c
     min_count: 1
     max_count: 1
  
   - module_name: NObjFilter
-    input_col: TightB
+    input_col: TightB_high
     selection_name: 2b
     min_count: 2
 
 1c_medc_obj: &1c_medc_obj
   - module_name: JetCombos
     input_cols:
-      - MedC
-      - notC_med
+      - MedC_high
+      - notC_med_high
     order_by:
       - pt
       - btagPNetQvG
@@ -593,8 +593,8 @@ tightlep_1medc_selection: &tightlep_1medc_selection
 2c_medc_obj: &2c_medc_obj
   - module_name: JetCombos
     input_cols:
-      - MedC
-      - notC_med
+      - MedC_high
+      - notC_med_high
     order_by:
       - pt
       - btagPNetQvG
@@ -605,11 +605,11 @@ tightlep_1medc_selection: &tightlep_1medc_selection
       - "c_nonc_4jet"
       - "c_nonc_3jet"
 
-medb_obj: &medb_obj
+medb_high_obj: &medb_high_obj
   - module_name: JetCombos
     input_cols:
-      - MedB
-      - nontop2b_med
+      - MedB_high
+      - nontop2b_med_high
     jet_combos:
       - {0: [0, 1]}
       - {1: [0, 1, 2, 3]}
@@ -621,7 +621,7 @@ medb_obj: &medb_obj
   
   - module_name: JetCombos
     input_cols:
-      - nontop2b_med
+      - nontop2b_med_high
     order_by:
       - btagPNetQvG
     jet_combos:
@@ -630,6 +630,32 @@ medb_obj: &medb_obj
     output_cols:
       - "nontop2b_qvg_fourjet"
       - "nontop2b_qvg_threejet"
+
+tightb_high_obj: &tightb_high_obj
+    - module_name: JetCombos
+      input_cols:
+        - TightB_high
+        - nontop2b_tight_high
+      jet_combos:
+        - {0: [0, 1]}
+        - {1: [0, 1, 2, 3]}
+        - {1: [0, 1, 2]}
+      output_cols:
+        - "b_dijet"
+        - "nontop2b_fourjet"
+        - "nontop2b_threejet"
+
+    - module_name: JetCombos
+      input_cols:
+        - nontop2b_tight_high
+      order_by:
+        - btagPNetQvG
+      jet_combos:
+        - {0: [0, 1, 2, 3]}
+        - {0: [0, 1, 2]}
+      output_cols:
+        - "nontop2b_qvg_fourjet"
+        - "nontop2b_qvg_threejet"
 
 tightb_obj: &tightb_obj
     - module_name: JetCombos
@@ -657,37 +683,11 @@ tightb_obj: &tightb_obj
         - "nontop2b_qvg_fourjet"
         - "nontop2b_qvg_threejet"
 
-tightb_low_obj: &tightb_low_obj
-    - module_name: JetCombos
-      input_cols:
-        - TightB_low
-        - nontop2b_tight_low
-      jet_combos:
-        - {0: [0, 1]}
-        - {1: [0, 1, 2, 3]}
-        - {1: [0, 1, 2]}
-      output_cols:
-        - "b_dijet"
-        - "nontop2b_fourjet"
-        - "nontop2b_threejet"
-
-    - module_name: JetCombos
-      input_cols:
-        - nontop2b_tight_low
-      order_by:
-        - btagPNetQvG
-      jet_combos:
-        - {0: [0, 1, 2, 3]}
-        - {0: [0, 1, 2]}
-      output_cols:
-        - "nontop2b_qvg_fourjet"
-        - "nontop2b_qvg_threejet"
-
-medb_low_obj: &medb_low_obj
+medb_obj: &medb_obj
   - module_name: JetCombos
     input_cols:
-      - MedB_low
-      - nontop2b_med_low
+      - MedB
+      - nontop2b_med
     jet_combos:
       - {0: [0, 1]}
       - {1: [0, 1, 2, 3]}
@@ -699,7 +699,7 @@ medb_low_obj: &medb_low_obj
   
   - module_name: JetCombos
     input_cols:
-      - nontop2b_med_low
+      - nontop2b_med
     order_by:
       - btagPNetQvG
     jet_combos:
@@ -709,7 +709,7 @@ medb_low_obj: &medb_low_obj
       - "nontop2b_qvg_fourjet"
       - "nontop2b_qvg_threejet"
 
-withHLT_ObjDef14: &withHLT_ObjDef14
+withHLT_Reg14: &withHLT_Reg14
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -719,9 +719,9 @@ withHLT_ObjDef14: &withHLT_ObjDef14
   - module_name: SelectOnColumns
     sel_name: selection
   - *1c_medc_obj
-  - *medb_obj
+  - *medb_high_obj
 
-withHLT_ObjDef13: &withHLT_ObjDef13
+withHLT_Reg13: &withHLT_Reg13
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -731,63 +731,63 @@ withHLT_ObjDef13: &withHLT_ObjDef13
   - module_name: SelectOnColumns
     sel_name: selection
   - *2c_medc_obj
+  - *medb_high_obj
+
+withHLT_Reg12: &withHLT_Reg12
+  - *common_objects
+  - *hlt_selection
+  - *eventlevel_selection
+  - module_name: SelectOnColumns
+    sel_name: preselection
+  - *seven_goodjet_tightb_selection
+  - module_name: SelectOnColumns
+    sel_name: selection
+  - *tightb_obj
+
+withHLT_Reg11: &withHLT_Reg11
+  - *common_objects
+  - *hlt_selection
+  - *eventlevel_selection
+  - module_name: SelectOnColumns
+    sel_name: preselection
+  - *seven_goodjet_medb_selection
+  - module_name: SelectOnColumns
+    sel_name: selection
   - *medb_obj
 
-withHLT_ObjDef12: &withHLT_ObjDef12
+withHLT_Reg10: &withHLT_Reg10
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *seven_lowjet_tightb_selection
+  - *goodjet_tightb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *tightb_low_obj
+  - *tightb_obj
 
-withHLT_ObjDef11: &withHLT_ObjDef11
+withHLT_Reg9: &withHLT_Reg9
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *seven_lowjet_medb_selection
+  - *goodjet_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_low_obj
+  - *medb_obj
 
-withHLT_ObjDef10: &withHLT_ObjDef10
-  - *common_objects
-  - *hlt_selection
-  - *eventlevel_selection
-  - module_name: SelectOnColumns
-    sel_name: preselection
-  - *lowjet_tightb_selection
-  - module_name: SelectOnColumns
-    sel_name: selection
-  - *tightb_low_obj
-
-withHLT_ObjDef9: &withHLT_ObjDef9
-  - *common_objects
-  - *hlt_selection
-  - *eventlevel_selection
-  - module_name: SelectOnColumns
-    sel_name: preselection
-  - *lowjet_medb_selection
-  - module_name: SelectOnColumns
-    sel_name: selection
-  - *medb_low_obj
-
-noHLT_ObjDef9: &noHLT_ObjDef9
+noHLT_Reg9: &noHLT_Reg9
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *lowjet_medb_selection
+  - *goodjet_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_low_obj
+  - *medb_obj
 
-withHLT_ObjDef8: &withHLT_ObjDef8
+withHLT_Reg8: &withHLT_Reg8
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -796,9 +796,9 @@ withHLT_ObjDef8: &withHLT_ObjDef8
   - *qvg_tightb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *tightb_obj
+  - *tightb_high_obj
 
-withHLT_ObjDef7: &withHLT_ObjDef7
+withHLT_Reg7: &withHLT_Reg7
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -807,9 +807,9 @@ withHLT_ObjDef7: &withHLT_ObjDef7
   - *qvg_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
-withHLT_ObjDef6: &withHLT_ObjDef6
+withHLT_Reg6: &withHLT_Reg6
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -818,9 +818,9 @@ withHLT_ObjDef6: &withHLT_ObjDef6
   - *fivejet_tightb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *tightb_obj
+  - *tightb_high_obj
 
-withHLT_ObjDef5: &withHLT_ObjDef5
+withHLT_Reg5: &withHLT_Reg5
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -829,9 +829,9 @@ withHLT_ObjDef5: &withHLT_ObjDef5
   - *fivejet_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
-withHLT_ObjDef4: &withHLT_ObjDef4
+withHLT_Reg4: &withHLT_Reg4
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -840,9 +840,9 @@ withHLT_ObjDef4: &withHLT_ObjDef4
   - *looselep_tightb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *tightb_obj
+  - *tightb_high_obj
 
-withHLT_ObjDef3: &withHLT_ObjDef3
+withHLT_Reg3: &withHLT_Reg3
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -851,9 +851,9 @@ withHLT_ObjDef3: &withHLT_ObjDef3
   - *tightlep_tightb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *tightb_obj
+  - *tightb_high_obj
 
-withHLT_ObjDef2: &withHLT_ObjDef2
+withHLT_Reg2: &withHLT_Reg2
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -862,9 +862,9 @@ withHLT_ObjDef2: &withHLT_ObjDef2
   - *looselep_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
-withHLT_ObjDef1: &withHLT_ObjDef1
+withHLT_Reg1: &withHLT_Reg1
   - *common_objects
   - *hlt_selection
   - *eventlevel_selection
@@ -873,9 +873,9 @@ withHLT_ObjDef1: &withHLT_ObjDef1
   - *tightlep_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
-noHLT_ObjDef1: &noHLT_ObjDef1
+noHLT_Reg1: &noHLT_Reg1
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
@@ -883,7 +883,7 @@ noHLT_ObjDef1: &noHLT_ObjDef1
   - *tightlep_medb_selection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
 withHLT_NoSelection: &withHLT_NoSelection
   - *common_objects
@@ -894,16 +894,16 @@ withHLT_NoSelection: &withHLT_NoSelection
     sel_name: preselection
   - module_name: SelectOnColumns
     sel_name: selection
-  - *medb_obj
+  - *medb_high_obj
 
 NoSelection: &NoSelection
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *medb_obj
+  - *medb_high_obj
 
 FullSample: &FullSample
   - *common_objects
-  - *medb_obj
+  - *medb_high_obj
 {%- endmacro %}

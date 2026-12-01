@@ -353,25 +353,27 @@ analyzer:
           unit: ""
 
   # ======================= def9 pipelines =======================
-  # def9 = withHLT_ObjDef9 in core.yaml: HLT (250HT4J2B) + HT>300, event-level filters, zero tight e/mu,
-  # >=4 goodJet (pT>25), >=6 lowJet (pT>15), >=2 MedB_low. lowJet / MedB_low are the core.yaml definitions.
+  # def9 = withHLT_Reg9 in core.yaml: HLT (250HT4J2B) + HT>300, event-level filters, zero tight e/mu,
+  # >=4 highJet (pT>25), >=6 goodJet (pT>15), >=2 MedB. goodJet / MedB are the core.yaml definitions.
   #
-  # SKIMMED samples (*_def9skim): selection already applied by the skim and lowJet is stored in the nano,
+  # SKIMMED samples (*_reg9skim): selection already applied by the skim and goodJet is stored in the nano,
   # so no object building and no selections are repeated here. Only the b-jet collections that JetCombos needs
-  # are rebuilt (HBQuarkMaker on lowJet, identical to MedB_low / nontop2b_med_low in core.yaml).
+  # are rebuilt (HBQuarkMaker on goodJet, identical to MedB / nontop2b_med in core.yaml).
+  # NOTE: the skims must be remade with the renamed core.yaml; the existing *_def9skim files still store the
+  # old lowJet / MedB_low names, so this file only works against remade skims.
   def9_bjets: &def9_bjets
     - module_name: HBQuarkMaker
-      input_col: lowJet
-      output_col: MedB_low
+      input_col: goodJet
+      output_col: MedB
       working_point: M
       nontop2b: True
-      nontop2b_col: nontop2b_med_low
+      nontop2b_col: nontop2b_med
 
   # Shared by the skimmed and the unskimmed pipelines: SPANet (significance-selected model job004, classification head
   # untrained -> not used), SPANet histograms, baseline combos, baseline histograms, 4D fit histograms.
   def9_spanet_tail: &def9_spanet_tail
     - module_name: SPANetDiHiggsInference
-      jet_col: lowJet
+      jet_col: goodJet
       pt_field: pt
       eta_field: eta
       phi_field: phi
@@ -415,10 +417,10 @@ analyzer:
     - *detection_histograms
     - module_name: JetCombos
       input_cols:
-        - MedB_low
-        - nontop2b_med_low
-        - nontop2b_med_low
-        - nontop2b_med_low
+        - MedB
+        - nontop2b_med
+        - nontop2b_med
+        - nontop2b_med
       order_by:
         - btagPNetQvG
         - btagPNetQvG
@@ -447,20 +449,20 @@ analyzer:
   # UNSKIMMED samples (e.g. signal eval): the full core.yaml def9 selection, then the identical tail,
   # so every sample ends up with the same selection (including the HT>300 cut).
   region5_9jet_def9_sig: &region5_9jet_def9_sig
-    - *withHLT_ObjDef9
+    - *withHLT_Reg9
     - *def9_spanet_tail
 
 location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*","eos"]
 
 event_collections:
   # Skimmed backgrounds (def9 skim already applied). Dataset patterns assume the dataset names inside the
-  # *_def9skim yamls contain "def9skim" -- check; do NOT use broad globs like 'qcd*2024*' / 'tt_hadronic*2024*',
+  # *_reg9skim yamls contain "reg9skim" -- check; do NOT use broad globs like 'qcd*2024*' / 'tt_hadronic*2024*',
   # which would also match the unskimmed datasets if both are loaded (double counting).
-  - dataset: 'tt_hadronic*def9skim*'
+  - dataset: 'tt_hadronic*reg9skim*'
     pipelines:
       - region5_9jet_def9_bkg
 
-#  - dataset: 'qcd*def9skim*'
+#  - dataset: 'qcd*reg9skim*'
 #    pipelines:
 #      - region5_9jet_def9_bkg
 

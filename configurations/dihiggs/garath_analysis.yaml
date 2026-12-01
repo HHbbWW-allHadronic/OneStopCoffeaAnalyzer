@@ -3,11 +3,11 @@
 common_histograms: &common_histograms
   - module_name: TopVecHistograms
     prefix: "Jet"
-    input_col: goodJet
+    input_col: highJet
     max_idx: 6
 
   - module_name: FourVecHistograms
-    input_col: goodJet
+    input_col: highJet
     hist_name: Jet
     mass_axis:
       name: "Jet $m$"
@@ -17,7 +17,7 @@ common_histograms: &common_histograms
 
   - module_name: SimpleHistogram
     hist_name: JetHT
-    input_cols: [HT]
+    input_cols: [HT_high]
     axes:
       - name: HT
         start: 0
@@ -27,7 +27,7 @@ common_histograms: &common_histograms
     
   - module_name: SimpleHistogram
     hist_name: JetN
-    input_cols: [NJet]
+    input_cols: [NJet_high]
     axes:
       - name: "$N_{jets}$"
         start: -0.5
@@ -35,7 +35,7 @@ common_histograms: &common_histograms
         bins: 14
 
   - module_name: FourVecHistograms
-    input_col: MedB
+    input_col: MedB_high
     hist_name: MedB
 
   - module_name: SimpleHistogram
@@ -58,7 +58,7 @@ common_histograms: &common_histograms
 
   - module_name: SimpleHistogram
     hist_name: MedBN
-    input_cols: [NMedB]
+    input_cols: [NMedB_high]
     axes:
       - name: "$N_{b}$"
         start: -0.5
@@ -66,7 +66,7 @@ common_histograms: &common_histograms
         bins: 14
 
   - module_name: JetComboHistograms
-    input_col: MedB
+    input_col: MedB_high
     prefix: "b_dijet"
     jet_combos:
       - [0,1]
@@ -962,23 +962,23 @@ gen_histograms: &gen_histograms
 analyzer:
   default_run_builder:
     strategy_name: NoSystematics
-  withHLT_ObjDef1:
-    - *withHLT_ObjDef1
+  withHLT_Reg1:
+    - *withHLT_Reg1
     - *common_histograms
     - *gen_histograms
 
-  withHLT_ObjDef2:
-    - *withHLT_ObjDef2
+  withHLT_Reg2:
+    - *withHLT_Reg2
     - *common_histograms
     - *gen_histograms
 
-  noHLT_ObjDef1:
-    - *noHLT_ObjDef1
+  noHLT_Reg1:
+    - *noHLT_Reg1
     - *common_histograms
     - *gen_histograms
 
-  noHLT_ObjDef2:
-    - *noHLT_ObjDef2
+  noHLT_Reg2:
+    - *noHLT_Reg2
     - *common_histograms
     - *gen_histograms
 
@@ -1001,15 +1001,15 @@ event_collections:
     pipelines: 
       - withHLT_NoSelection
       - NoSelection
-      #- withHLT_ObjDef1
-      #- noHLT_ObjDef1
-      #- withHLT_ObjDef2
-      #- noHLT_ObjDef2
+      #- withHLT_Reg1
+      #- noHLT_Reg1
+      #- withHLT_Reg2
+      #- noHLT_Reg2
   
 #  - dataset: 'qcd_inclusive_2024*'
-#    pipelines: [withHLT_ObjDef1]
+#    pipelines: [withHLT_Reg1]
 #  - dataset: 'tt_hadronic_2024*'
-#    pipelines: [withHLT_ObjDef1]
+#    pipelines: [withHLT_Reg1]
 #  - dataset: 'tt_semileptonic_2024*'
 #    pipelines: [SignalRegion]
         
