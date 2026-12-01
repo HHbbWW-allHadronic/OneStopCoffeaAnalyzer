@@ -17,6 +17,10 @@ Limits worth knowing:
     follows the observed bin content; the quoted error then also ignores the uncertainty of that smoothing;
   * signal leaking into the sidebands is NOT modelled here (MC background only for now).
 """
+import os
+import re
+from pathlib import Path
+
 import numpy as np
 from scipy.optimize import minimize, least_squares
 from scipy.stats import f as _fdist, chi2 as _chi2dist
@@ -71,7 +75,8 @@ def _exp_mean(x, y, v):
     return lambda xx: np.exp(res.x[0] + res.x[1] * (np.asarray(xx, float) - xm))
 
 
-def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, seed=0, smooth_var=True, mean="exp"):
+def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, seed=0, smooth_var=True, mean="exp",
+               x_eval=None):
     """Fit the GP to the control bins; return dict with the posterior mean/cov at x_sr (in original units).
     smooth_var=True uses smooth_variance() for the control-bin noise (recommended for weighted MC).
     mean="exp" (default) uses an exponential m(x) = exp(a + b x) as the prior mean, "linear" a straight line;
@@ -126,8 +131,24 @@ def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, s
     Kinv_r = np.linalg.solve(K, r)
     post_mean = m_sr + Ks @ Kinv_r
     cov = Kss - Ks @ np.linalg.solve(K, Ks.T)
-    return {"mean": post_mean * scale, "cov": cov * scale ** 2, "sigma": sigma, "ell": ell,
-            "mean_cr_fit": None}
+    res = {"mean": post_mean * scale, "cov": cov * scale ** 2, "sigma": sigma, "ell": ell, "mean_cr_fit": None}
+    # goodness of fit of the GP to the control bins: chi2 = sum (y - fit)^2 / v with the same (smoothed) variances the
+    # fit used; ndf = N - 2 (mean parameters) - tr(K_f K^-1), the effective number of parameters of the GP part
+    Kf = _rbf(x_cr, x_cr, sigma, ell)
+    fit_cr = m_cr + Kf @ Kinv_r
+    chi2 = float(np.sum((y - fit_cr) ** 2 / v))
+    edf = float(np.trace(np.linalg.solve(K, Kf)))
+    ndf = len(y) - 2 - edf
+    res["gof"] = {"chi2": chi2, "ndf": float(ndf), "edf": edf, "n": int(len(y)),
+                  "chi2_ndf": chi2 / ndf if ndf > 0 else float("nan"),
+                  "p": float(_chi2dist.sf(chi2, ndf)) if ndf > 0 else float("nan")}
+    if x_eval is not None:                      # the fitted curve at arbitrary x (control regions AND window), for plotting
+        xe = np.asarray(x_eval, float)
+        m_ev = mfun(xe) if mfun is not None else np.vstack([np.ones_like(xe), xe - xm]).T @ coef
+        Ke = _rbf(xe, x_cr, sigma, ell)
+        sd2 = sigma ** 2 - np.einsum("ij,ji->i", Ke, np.linalg.solve(K, Ke.T))
+        res.update(curve_x=xe, curve_mean=(m_ev + Ke @ Kinv_r) * scale, curve_sd=np.sqrt(np.clip(sd2, 0.0, None)) * scale)
+    return res
 
 
 def predict_window(edges, values, variances, sr, crs, jackknife=True, **kw):
@@ -140,31 +161,40 @@ def predict_window(edges, values, variances, sr, crs, jackknife=True, **kw):
     values, variances = np.asarray(values, float), np.asarray(variances, float)
     centers, sr_mask, cr_mask = bin_masks(edges, sr, crs)
     x_cr, y_cr, v_cr, x_sr = centers[cr_mask], values[cr_mask], variances[cr_mask], centers[sr_mask]
-    out = gp_predict(x_cr, y_cr, v_cr, x_sr, **kw)
+    # fitted curve on a 1 GeV grid over the whole span of control regions + window (fit uses the control bins only)
+    xg = np.arange(min(lo for lo, _ in crs), max(hi for _, hi in crs) + 1e-9, 1.0)
+    out = gp_predict(x_cr, y_cr, v_cr, x_sr, x_eval=xg, **kw)
     ones = np.ones(sr_mask.sum())
     pred = float(out["mean"].sum())
     err_gp = float(np.sqrt(max(ones @ out["cov"] @ ones, 0.0)))
     err_jk = 0.0
+    cov_jk = np.zeros_like(out["cov"])
     if jackknife and len(x_cr) > 6:
         kw_j = dict(kw); kw_j["n_starts"] = min(kw.get("n_starts", 8), 3)
-        preds = []
+        preds = []                                  # per-window-bin prediction of every leave-one-out refit
         for i in range(len(x_cr)):
             keep = np.arange(len(x_cr)) != i
             try:
-                preds.append(gp_predict(x_cr[keep], y_cr[keep], v_cr[keep], x_sr, **kw_j)["mean"].sum())
+                preds.append(gp_predict(x_cr[keep], y_cr[keep], v_cr[keep], x_sr, **kw_j)["mean"])
             except Exception:
                 pass
         if len(preds) > 2:
-            preds = np.array(preds)
-            err_jk = float(np.sqrt((len(preds) - 1) / len(preds) * np.sum((preds - preds.mean()) ** 2)))
+            P = np.array(preds)
+            d = P - P.mean(axis=0)
+            cov_jk = (len(P) - 1) / len(P) * d.T @ d    # jackknife covariance of the window-bin predictions
+            err_jk = float(np.sqrt(max(ones @ cov_jk @ ones, 0.0)))
+    cov_total = out["cov"] + cov_jk                 # sum over all entries = pred_err**2
     pred_err = float(np.hypot(err_gp, err_jk))
     obs = float(values[sr_mask].sum())
     obs_err = float(np.sqrt(variances[sr_mask].sum()))
     return {"pred": pred, "pred_err": pred_err, "pred_err_gp": err_gp, "pred_err_jk": err_jk,
             "obs": obs, "obs_err": obs_err,
             "pull": (pred - obs) / np.hypot(pred_err, obs_err),
-            "bin_mean": out["mean"], "bin_cov": out["cov"], "centers": centers,
-            "sr_mask": sr_mask, "cr_mask": cr_mask, "sigma": out["sigma"], "ell": out["ell"]}
+            "bin_mean": out["mean"], "bin_cov": out["cov"], "bin_cov_jk": cov_jk, "bin_cov_total": cov_total,
+            "centers": centers,
+            "sr_mask": sr_mask, "cr_mask": cr_mask, "sigma": out["sigma"], "ell": out["ell"],
+            "curve_x": out["curve_x"], "curve_mean": out["curve_mean"], "curve_sd": out["curve_sd"],
+            "gof": out["gof"]}
 
 
 def poly_ftest(edges, values, variances, sr, crs, max_degree=4, smooth_var=True, alpha=0.05):
@@ -194,9 +224,10 @@ def poly_ftest(edges, values, variances, sr, crs, max_degree=4, smooth_var=True,
     obs_err = float(np.sqrt(variances[sr_mask].sum()))
     rows = []
 
-    def finish(kind, label, npar, chi2, pred, perr):
+    def finish(kind, label, npar, chi2, pred, perr, slug="", bin_mean=None, bin_cov=None):
         ndf = n - npar
-        rows.append({"kind": kind, "label": label, "npar": npar, "chi2": chi2, "ndf": ndf,
+        rows.append({"kind": kind, "label": label, "slug": slug, "npar": npar, "chi2": chi2, "ndf": ndf,
+                     "bin_mean": bin_mean, "bin_cov": bin_cov,
                      "chi2_ndf": chi2 / ndf if ndf > 0 else float("nan"),
                      "gof_p": float(_chi2dist.sf(chi2, ndf)) if ndf > 0 else float("nan"),
                      "pred": pred, "pred_err": perr, "pull": (pred - obs) / np.hypot(perr, obs_err),
@@ -214,8 +245,10 @@ def poly_ftest(edges, values, variances, sr, crs, max_degree=4, smooth_var=True,
         scale = max(1.0, chi2 / ndf) if ndf > 0 else 1.0
         As = np.vander(sc(xs_all), d + 1, increasing=True)
         ones = np.ones(len(xs_all))
-        perr = float(np.sqrt(max(ones @ As @ cov @ As.T @ ones, 0.0) * scale))
-        finish("poly", f"poly deg {d}" + (" (ax+b)" if d == 1 else ""), d + 1, chi2, float((As @ c).sum()), perr)
+        bcov = As @ cov @ As.T * scale                              # covariance of the window-bin predictions
+        perr = float(np.sqrt(max(ones @ bcov @ ones, 0.0)))
+        finish("poly", f"poly deg {d}" + (" (ax+b)" if d == 1 else ""), d + 1, chi2, float((As @ c).sum()), perr,
+               slug=f"poly{d}", bin_mean=As @ c, bin_cov=bcov)
         coefs[d] = c
     polys = [r_ for r_ in rows if r_["kind"] == "poly"]
     for i in range(1, len(polys)):                                   # F-test of step (d-1) -> d, stored on row d
@@ -238,15 +271,350 @@ def poly_ftest(edges, values, variances, sr, crs, max_degree=4, smooth_var=True,
         chi2 = float(np.sum(res.fun ** 2)); ndf = n - 2
         scale = max(1.0, chi2 / ndf)
         m_s = np.exp(res.x[0] + res.x[1] * sc(xs_all))
-        J = np.vstack([m_s, m_s * sc(xs_all)]).T.sum(axis=0)
-        perr = float(np.sqrt(max(J @ cov @ J, 0.0) * scale))
-        finish("exp", "exponential", 2, chi2, float(m_s.sum()), perr)
+        Jb = np.vstack([m_s, m_s * sc(xs_all)]).T                  # d(bin prediction)/d(parameter), one row per bin
+        bcov = Jb @ cov @ Jb.T * scale
+        perr = float(np.sqrt(max(bcov.sum(), 0.0)))
+        finish("exp", "exponential", 2, chi2, float(m_s.sum()), perr, slug="exp", bin_mean=m_s, bin_cov=bcov)
         exp_curve = lambda xx: np.exp(res.x[0] + res.x[1] * sc(xx))
     except Exception:
         exp_curve = None
     curves = {d: (lambda xx, c=c: np.polyval(c[::-1], sc(xx))) for d, c in coefs.items()}
     return {"rows": rows, "selected_degree": sel, "curves": curves, "exp_curve": exp_curve, "alpha": alpha,
             "n_cr": n, "obs": obs, "obs_err": obs_err}
+
+
+def eigen_modes(cov, frac=0.999, max_modes=3):
+    """Leading eigenmodes of a covariance matrix: cov ~ sum_k lam_k v_k v_k^T. Keeps the fewest modes that hold
+    `frac` of the total variance (at most max_modes). Eigenvector signs are fixed so each sums to >= 0."""
+    C = 0.5 * (np.asarray(cov, float) + np.asarray(cov, float).T)
+    lam, V = np.linalg.eigh(C)
+    order = np.argsort(lam)[::-1]
+    lam, V = np.clip(lam[order], 0.0, None), V[:, order]
+    if lam.sum() <= 0:
+        return lam[:0], V[:, :0], 0.0
+    cum = np.cumsum(lam) / lam.sum()
+    k = int(np.clip(np.searchsorted(cum, frac) + 1, 1, min(max_modes, len(lam))))
+    lam, V = lam[:k], V[:, :k]
+    V = V * np.where(V.sum(axis=0) < 0, -1.0, 1.0)
+    return lam, V, float(cum[k - 1])
+
+
+def write_binned_datacard_multi(path, cats, extra_syst=None, comment="", tag="bkg_gp_mode"):
+    """Text datacard with one Combine bin (channel) per mass bin, for one or several categories.
+
+    cats = list of dicts {name, edges_w, mean, sig, sig_var, lam, V}; `name` may be "" (single category: exactly the
+    card write_binned_datacard always wrote). With a name, every bin is called <name>_mbb<lo>_<hi>, and the per-category
+    nuisances (covariance modes, signal MC statistics) carry the name too, so categories are independent. Nuisances in
+    extra_syst keep ONE name across categories: they are fully correlated (lumi, cross section, ...).
+
+    background rate per bin = prediction mean; signal rate per bin = signal MC. The prediction covariance enters as one
+    shared nuisance per leading eigenmode k (same name in every bin of a category, so correlated across its bins): in
+    bin i it is a log-normal with kappa = 1 + sqrt(lam_k) v_ki / mean_i. Signal MC statistics: an independent
+    log-normal per bin. extra_syst = {name: (signal_kappa or None, background_kappa or None)} applied to every bin.
+    Blinded: observation per bin = predicted background; run with `--run blind` or `-t -1`."""
+    blocks, off = [], 0
+    for c in cats:
+        mean = np.asarray(c["mean"], float)
+        edges_w = np.asarray(c["edges_w"], float)
+        n = len(mean)
+        nm = c.get("name") or ""
+        pre = f"{nm}_" if nm else ""
+        bins = [f"{pre}mbb{int(round(edges_w[i]))}_{int(round(edges_w[i + 1]))}" for i in range(n)]
+        if nm:                                    # bkg_gp_mode -> bkg_gp_<name>_mode
+            ntag = tag.replace("_mode", f"_{nm}_mode") if "_mode" in tag else f"{tag}{nm}_"
+        else:
+            ntag = tag
+        blocks.append(dict(c=c, mean=mean, sig=np.asarray(c["sig"], float), sig_var=np.asarray(c["sig_var"], float),
+                           n=n, bins=bins, off=off, ntag=ntag))
+        off += n
+    N = off
+    names = [b_ for blk in blocks for b_ in blk["bins"]]
+    sep = "-" * 80
+    lines = [f"imax {N}  number of channels (one per mass bin)", "jmax 1  number of backgrounds",
+             "kmax *  number of nuisance parameters"]
+    if comment:
+        lines += [f"# {c_}" for c_ in str(comment).splitlines()]
+    all_mean = np.concatenate([blk["mean"] for blk in blocks])
+    all_sig = np.concatenate([blk["sig"] for blk in blocks])
+    lines += [sep, "bin          " + " ".join(names), "observation  " + " ".join(f"{m:.6g}" for m in all_mean), sep,
+              "bin          " + " ".join(f"{nm_} {nm_}" for nm_ in names),
+              "process      " + " ".join("signal background" for _ in names),
+              "process      " + " ".join("0 1" for _ in names),
+              "rate         " + " ".join(f"{max(s_, 0.0):.6g} {m:.6g}" for s_, m in zip(all_sig, all_mean)), sep]
+    for blk in blocks:
+        lam, V, mean = np.asarray(blk["c"]["lam"], float), np.asarray(blk["c"]["V"], float), blk["mean"]
+        for k in range(len(lam)):
+            d = np.sqrt(lam[k]) * V[:, k]
+            cells = ["-  -"] * N
+            for i in range(blk["n"]):
+                if mean[i] > 0:
+                    cells[blk["off"] + i] = f"-  {max(1.0 + d[i] / mean[i], 1e-3):.5f}"
+            lines.append(f"{blk['ntag']}{k + 1:<2d} lnN  " + "  ".join(cells))
+    for blk in blocks:
+        for i in range(blk["n"]):
+            if blk["sig"][i] > 0 and blk["sig_var"][i] > 0:
+                cells = ["-  -"] * N
+                cells[blk["off"] + i] = f"{1.0 + np.sqrt(blk['sig_var'][i]) / blk['sig'][i]:.5f}  -"
+                lines.append(f"sig_mc_stat_{blk['bins'][i]} lnN  " + "  ".join(cells))
+    for name, (ks, kb) in (extra_syst or {}).items():
+        fmt = lambda k: "-" if k is None else f"{k:.5f}"
+        lines.append(f"{name} lnN  " + "  ".join(f"{fmt(ks)}  {fmt(kb)}" for _ in range(N)))
+    text = "\n".join(lines) + "\n"
+    with open(path, "w") as fh:
+        fh.write(text)
+    return text
+
+
+def write_binned_datacard(path, edges_w, mean, sig, sig_var, lam, V, extra_syst=None, comment="", tag="bkg_gp_mode",
+                          cat=""):
+    """One-category version of write_binned_datacard_multi (see there). cat="" keeps the plain names; a category name
+    prefixes the bin and nuisance names."""
+    return write_binned_datacard_multi(path, [dict(name=cat, edges_w=edges_w, mean=mean, sig=sig, sig_var=sig_var,
+                                                   lam=lam, V=V)], extra_syst=extra_syst, comment=comment, tag=tag)
+
+
+def write_shape_inputs(root_path, edges_w, mean, sig, lam, V, tag="bkg_gp_mode"):
+    """ROOT file for a Combine shape analysis in the window: data_obs (= predicted background, blinded), signal,
+    background (the GP mean) and, per eigenmode k of the covariance, background_<tag><k>Up/Down = mean +/- sqrt(lam_k) v_k.
+    Returns the nuisance names."""
+    import uproot
+    mean = np.asarray(mean, float)
+    names = []
+    with uproot.recreate(str(root_path)) as f:
+        f["data_obs"] = (mean, np.asarray(edges_w, float))
+        f["signal"] = (np.asarray(sig, float), np.asarray(edges_w, float))
+        f["background"] = (mean, np.asarray(edges_w, float))
+        for k in range(len(lam)):
+            d = np.sqrt(lam[k]) * V[:, k]
+            nm = f"{tag}{k + 1}"
+            f[f"background_{nm}Up"] = (np.clip(mean + d, 1e-9, None), np.asarray(edges_w, float))
+            f[f"background_{nm}Down"] = (np.clip(mean - d, 1e-9, None), np.asarray(edges_w, float))
+            names.append(nm)
+    return names
+
+
+def write_shape_datacard(path, root_name, mode_names, bin_name="SR", comment=""):
+    """Shape datacard for the file written by write_shape_inputs. Keep the ROOT file next to the card and run
+    Combine from that directory. Blinded: data_obs = predicted background, so use `--run blind` or `-t -1`.
+    The GP + jackknife uncertainty enters ONLY through the mode nuisances (no extra lnN for it)."""
+    lines = ["imax 1  number of channels", "jmax 1  number of backgrounds", "kmax *  number of nuisance parameters"]
+    if comment:
+        lines += [f"# {c}" for c in str(comment).splitlines()]
+    sep = "-" * 70
+    lines += [sep,
+              f"shapes data_obs    {bin_name} {root_name} data_obs",
+              f"shapes signal      {bin_name} {root_name} signal",
+              f"shapes background  {bin_name} {root_name} background background_$SYSTEMATIC",
+              sep, f"bin          {bin_name}", "observation  -1", sep,
+              f"bin          {bin_name:12s} {bin_name}", f"process      {'signal':12s} background",
+              f"process      {'0':12s} 1", f"rate         {'-1':12s} -1", sep]
+    lines += [f"{nm:15s} shape  {'-':12s} 1" for nm in mode_names]
+    text = "\n".join(lines) + "\n"
+    with open(path, "w") as fh:
+        fh.write(text)
+    return text
+
+
+def fom_label(fom, bkg_rel_unc, mathtext=False):
+    """Human-readable formula of the scan's figure of merit (what is actually computed, with the numbers)."""
+    if fom == "s_over_b":
+        return r"$S/B$" if mathtext else "S/B"
+    if bkg_rel_unc and bkg_rel_unc > 0:
+        return (rf"$S/\sqrt{{B + ({bkg_rel_unc:g}\,B)^2}}$" if mathtext else f"S/sqrt(B + ({bkg_rel_unc:g}*B)^2)")
+    return r"$S/\sqrt{B}$" if mathtext else "S/sqrt(B)"
+
+
+def _uniform_width(edges):
+    w = np.diff(np.asarray(edges, float))
+    if len(w) == 0 or not np.allclose(w, w[0], rtol=1e-6, atol=1e-9):
+        raise ValueError("the window scan needs uniform mass bins")
+    return float(w[0])
+
+
+def scan_windows(edges, sig_vals, bkg_vals, cr_width=50.0, min_mass=None, max_mass=None, min_containment=0.7,
+                 max_cr_contam=0.05, min_width=20.0, max_width=None, fom="s_over_sqrtb", bkg_rel_unc=0.2):
+    """Scan signal-window edges [lo, hi] (on bin edges) and pick the best one.
+
+    For every candidate window the control regions are the two bands of width cr_width just outside it
+    ([lo-cr_width, lo] and [hi, hi+cr_width]), kept inside [min_mass, max_mass]. Quantities per window (MC):
+      containment = S_window / S_total        (fraction of all signal inside the window)
+      cr_contam   = S_CR / B_CR               (signal in the control regions relative to background there; the
+                                               sidebands are treated as pure background, so this must be small)
+      fom         = S / sqrt(B + (bkg_rel_unc * B)^2)   for "s_over_sqrtb"   (statistical + a relative background
+                    uncertainty; bkg_rel_unc ~ the GP error, 0.1-0.3 at our closure; 0 gives plain S/sqrt(B)), or
+                    S / B                                for "s_over_b".
+    With a large B the uncertainty term dominates and fom ~ S / (bkg_rel_unc * B), i.e. S/B up to a constant.
+    A window is allowed if containment >= min_containment and cr_contam <= max_cr_contam; the best allowed window
+    maximises fom (None if no window is allowed). Plain S/B alone is maximised by the narrowest window, so then the
+    answer is pinned to the containment requirement.
+    B in the window is the MC background (noisy where a few heavy-weight events dominate)."""
+    edges = np.asarray(edges, float)
+    s = np.asarray(sig_vals, float)
+    b = np.asarray(bkg_vals, float)
+    n = len(s)
+    if len(b) != n or len(edges) != n + 1:
+        raise ValueError("edges, signal and background histograms do not match")
+    bw = _uniform_width(edges)
+    ncr = max(int(round(cr_width / bw)), 1)
+    nmin = max(int(np.ceil(min_width / bw - 1e-9)), 1)
+    nmax = n if max_width is None else int(np.floor(max_width / bw + 1e-9))
+    lo_lim = -np.inf if min_mass is None else float(min_mass)
+    hi_lim = np.inf if max_mass is None else float(max_mass)
+    cs = np.concatenate([[0.0], np.cumsum(s)])
+    cb = np.concatenate([[0.0], np.cumsum(b)])
+    s_tot = cs[-1]
+    if s_tot <= 0:
+        raise ValueError("the signal histogram is empty")
+    shape = (n + 1, n + 1)
+    grids = {k: np.full(shape, np.nan) for k in ("fom", "containment", "cr_contam")}
+    ok_grid = np.zeros(shape, bool)
+    rows = []
+    for i in range(ncr, n):
+        if edges[i - ncr] < lo_lim - 1e-9:
+            continue
+        for j in range(i + nmin, min(i + nmax, n - ncr) + 1):
+            if edges[j + ncr] > hi_lim + 1e-9:
+                break
+            S, B = cs[j] - cs[i], cb[j] - cb[i]
+            if B <= 0:
+                continue
+            S_cr = (cs[i] - cs[i - ncr]) + (cs[j + ncr] - cs[j])
+            B_cr = (cb[i] - cb[i - ncr]) + (cb[j + ncr] - cb[j])
+            contam = S_cr / B_cr if B_cr > 0 else np.inf
+            cont = S / s_tot
+            f = S / B if fom == "s_over_b" else S / np.sqrt(B + (bkg_rel_unc * B) ** 2)
+            ok = bool(cont >= min_containment and contam <= max_cr_contam)
+            grids["fom"][i, j], grids["containment"][i, j], grids["cr_contam"][i, j] = f, cont, contam
+            ok_grid[i, j] = ok
+            rows.append(dict(lo=round(float(edges[i]), 6), hi=round(float(edges[j]), 6), width=round(float(edges[j] - edges[i]), 6),
+                             signal=float(S), background=float(B), s_over_b=float(S / B), fom=float(f),
+                             containment=float(cont), cr_contam=float(contam), cr_signal_frac=float(S_cr / s_tot),
+                             allowed=ok, i=i, j=j))
+    allowed = [r for r in rows if r["allowed"]]
+    best = None
+    if allowed:
+        best = max(allowed, key=lambda r: r["fom"])
+        best = dict(best, sr=(best["lo"], best["hi"]),
+                    crs=[(round(float(edges[best["i"] - ncr]), 6), best["lo"]), (best["hi"], round(float(edges[best["j"] + ncr]), 6))])
+    return dict(best=best, rows=rows, grids=grids, allowed=ok_grid, edges=edges, n_allowed=len(allowed),
+                params=dict(cr_width=cr_width, min_mass=min_mass, max_mass=max_mass, min_containment=min_containment,
+                            max_cr_contam=max_cr_contam, min_width=min_width, max_width=max_width, fom=fom,
+                            bkg_rel_unc=bkg_rel_unc))
+
+
+def write_datacard(path, sig_yield, sig_rel_err, bkg_pred, bkg_err, extra_syst=None, bin_name="SR", comment=""):
+    """Single-bin counting-experiment datacard for Combine.
+
+    signal rate = sig_yield (MC, weights as they come out of the histograms; r scales this number), background rate
+    = bkg_pred with a log-normal nuisance 1 + bkg_err/bkg_pred (GP + jackknife error), signal MC statistics as a
+    log-normal. extra_syst = {name: (signal_kappa or None, background_kappa or None)} adds more lnN lines (lumi,
+    etc.; supply the real numbers yourself). Blinded: the observation is set to the predicted background, so run
+    with `combine -M AsymptoticLimits --run blind` or `-t -1` (the observation is then not used)."""
+    rel_b = bkg_err / bkg_pred if bkg_pred > 0 else 0.0
+    lines = ["imax 1  number of channels", "jmax 1  number of backgrounds", "kmax *  number of nuisance parameters"]
+    if comment:
+        lines += [f"# {c}" for c in str(comment).splitlines()]
+    sep = "-" * 60
+    lines += [sep, f"bin          {bin_name}", f"observation  {bkg_pred:.6g}", sep,
+              f"bin          {bin_name:12s} {bin_name}", f"process      {'signal':12s} background",
+              f"process      {'0':12s} 1", f"rate         {sig_yield:<12.6g} {bkg_pred:.6g}", sep,
+              f"bkg_gp_estimate lnN  {'-':12s} {1.0 + rel_b:.5f}",
+              f"sig_mc_stat     lnN  {1.0 + sig_rel_err:<12.5f} -"]
+    for name, (ks, kb) in (extra_syst or {}).items():
+        fmt = lambda k: "-" if k is None else f"{k:.5f}"
+        lines.append(f"{name:15s} lnN  {fmt(ks):12s} {fmt(kb)}")
+    text = "\n".join(lines) + "\n"
+    with open(path, "w") as fh:
+        fh.write(text)
+    return text
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Output layout and the cross-pipeline summary grid
+#   <root>/<pipeline>/png/            plots (GP fit, window scan, simple fits)
+#   <root>/<pipeline>/csv/            gp, scan, ftest, cov, mean tables
+#   <root>/<pipeline>/json/           goodness of fit
+#   <root>/<pipeline>/datacard/txt/   Combine text datacards
+#   <root>/<pipeline>/datacard/json/  the numbers that went into the card
+#   <root>/<pipeline>/datacard/root/  shape-card inputs (only with write_shape_card)
+#   <root>/summary/png/               the same plot from every pipeline in one figure (make_pipeline_grid)
+# ---------------------------------------------------------------------------------------------------------------
+OUT_SUBDIRS = {"png": "png", "csv": "csv", "json": "json", "card_txt": "datacard/txt", "card_json": "datacard/json",
+               "root": "datacard/root"}
+
+
+def out_path(stem, kind, suffix=""):
+    """<folder of stem>/<subfolder for kind>/<name of stem><suffix>, creating the folder.
+    kind is one of png, csv, json, card_txt, card_json, root."""
+    stem = Path(stem)
+    d = stem.parent / OUT_SUBDIRS[kind]
+    d.mkdir(parents=True, exist_ok=True)
+    return str(d / f"{stem.name}{suffix}")
+
+
+def _natural_key(s):
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
+
+
+def make_pipeline_grid(plot_name, root, pipelines=None, ncols=2, panel_width=10.0, dpi=150, ext=".png", out_dir=None):
+    """Tile the plot called `plot_name` from every pipeline folder into one figure (2 columns by default, so six
+    pipelines make 3 rows x 2 columns, filled row by row).
+
+    Looks for <root>/<pipeline>/png/<plot_name><ext> and writes <root>/summary/png/<plot_name><ext> (same name).
+    pipelines=None uses every sub-folder of root that has the plot, in natural order (ObjDef9, 10, 11, ...); an explicit
+    list keeps its order and shows a labelled empty panel for a pipeline whose plot is not there yet.
+    Returns the output path, or None when no pipeline has the plot. The file is written under a temporary name and
+    renamed, so several post-processing jobs finishing at the same time cannot leave a half-written image."""
+    import math
+    import matplotlib.pyplot as plt
+    import matplotlib.image as mpimg
+
+    root = Path(root)
+    name = str(plot_name)
+    if name.endswith(ext):
+        name = name[: -len(ext)]
+    if pipelines is None:
+        pipelines = sorted((d.name for d in root.iterdir()
+                            if d.is_dir() and d.name != "summary" and (d / "png" / f"{name}{ext}").is_file()),
+                           key=_natural_key)
+    imgs = {}
+    for p in pipelines:
+        f = root / p / "png" / f"{name}{ext}"
+        try:
+            imgs[p] = mpimg.imread(str(f)) if f.is_file() else None
+        except OSError:                                   # being written by another job right now
+            imgs[p] = None
+    have = [im for im in imgs.values() if im is not None]
+    if not have:
+        return None
+    h, w = have[0].shape[:2]
+    panel_h = panel_width * h / w
+    n = len(pipelines)
+    nrow = math.ceil(n / ncols)
+    try:                                                  # layout="none": a plot style can switch on a layout engine
+        fig, axes = plt.subplots(nrow, ncols, squeeze=False, layout="none",
+                                 figsize=(ncols * panel_width, nrow * (panel_h + 0.5)))
+    except TypeError:
+        fig, axes = plt.subplots(nrow, ncols, squeeze=False, figsize=(ncols * panel_width, nrow * (panel_h + 0.5)))
+    fig.subplots_adjust(left=0.005, right=0.995, bottom=0.005, top=0.97, hspace=0.12, wspace=0.01)
+    for i, p in enumerate(pipelines):
+        ax = axes[i // ncols][i % ncols]
+        ax.axis("off")
+        if imgs[p] is None:
+            ax.text(0.5, 0.5, f"{p}: not available yet", ha="center", va="center", transform=ax.transAxes, color="0.4")
+        else:
+            ax.imshow(imgs[p])
+        ax.set_title(p.replace("withHLT_", ""), fontsize=16, fontweight="bold", loc="left")
+    for j in range(n, nrow * ncols):
+        axes[j // ncols][j % ncols].axis("off")
+    out_dir = Path(out_dir) if out_dir else root / "summary" / "png"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{name}{ext}"
+    tmp = out_dir / f".{name}.tmp{os.getpid()}{ext}"
+    fig.savefig(str(tmp), dpi=dpi)
+    plt.close(fig)
+    os.replace(tmp, out)
+    return str(out)
 
 
 if __name__ == "__main__":
