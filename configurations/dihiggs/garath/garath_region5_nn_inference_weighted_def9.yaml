@@ -467,6 +467,6 @@ event_collections:
 #      - region5_9jet_def9_bkg
 
   # Signal EVAL set (independent of the training signal), NOT skimmed -> needs the full def9 selection.
-#  - dataset: 'ggHH2b2V6q_2024_eval_deduped'
+#  - dataset: 'ggHH2b2V6q_eval_2024'
 #    pipelines:
 #      - region5_9jet_def9_sig

@@ -301,7 +301,7 @@ analyzer:
 location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*","eos"]
 
 event_collections:
-  - dataset: 'ggHH2b2V6q_eval_2024*'
+  - dataset: 'ggHH2b2V6q_eval_2024'
     pipelines: 
       - withHLT_Reg9
   {# - dataset: 'qcd_inclusive_2024*'

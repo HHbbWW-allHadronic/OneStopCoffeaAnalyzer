@@ -615,7 +615,7 @@ location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*
 
 event_collections:
   # signal EVAL set (independent of the training signal) and ttbar. Add QCD back once it has been processed.
-  - dataset: 'ggHH2b2V6q_2024_eval_deduped'
+  - dataset: 'ggHH2b2V6q_eval_2024'
     pipelines:
       - region5_9jet_tag_label_sigsel
 
