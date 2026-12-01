@@ -189,11 +189,25 @@ def update_sample(s, new):
     s["files"] = new["files"]
 
 
-def write_skim_yamls(yamls, new_values, out_dir, suffix):
-    """One yaml per original yaml, keeping only skimmed samples with new values."""
+def add_infix(name, era, infix):
+    """Insert infix before a trailing _<era> (qcd_2024 -> qcd<infix>_2024), else append it."""
+    tail = f"_{era}"
+    if era is not None and name.endswith(tail):
+        return name[: -len(tail)] + infix + tail
+    return name + infix
+
+
+def write_skim_yamls(yamls, new_values, out_dir, infix):
+    """One yaml per original yaml, keeping only skimmed samples with new values.
+
+    The infix goes into both the dataset names and the yaml filename, before the
+    era where present, so the skims sort next to their originals without
+    colliding with them or matching their '<name>_<era>*' globs.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for path, datasets in yamls.items():
+        era = next((str(ds["era"]) for ds in datasets if "era" in ds), None)
         out = []
         for ds in datasets:
             ds = deepcopy(ds)
@@ -207,10 +221,10 @@ def write_skim_yamls(yamls, new_values, out_dir, suffix):
                 if (ds["name"], ds["name"]) not in new_values:
                     continue
                 update_sample(ds, new_values[(ds["name"], ds["name"])])
-            ds["name"] = ds["name"] + suffix
+            ds["name"] = add_infix(ds["name"], str(ds["era"]) if "era" in ds else era, infix)
             out.append(ds)
         if out:
-            target = out_dir / Path(path).name
+            target = out_dir / (add_infix(Path(path).stem, era, infix) + Path(path).suffix)
             with open(target, "w") as fh:
                 yaml.safe_dump(out, fh, sort_keys=False, width=1000)
             written.append(target)
@@ -501,7 +515,7 @@ def main() -> int:
         logger.info("Summary → %s", summary_path)
 
         yaml_paths = write_skim_yamls(
-            orig_yamls, new_values, local_path("output_yaml_dir", "merged_datasets"), cfg.get("dataset_suffix", "")
+            orig_yamls, new_values, local_path("output_yaml_dir", "merged_datasets"), cfg.get("dataset_infix", "")
         )
         for p in yaml_paths:
             logger.info("Dataset yaml → %s", p)

@@ -31,8 +31,10 @@ merge_workers: 6          # each holds one ≈target_size_mb file in staging_dir
 dataset_yamls:
   - "../analyzer_resources/datasets/2024/*.yaml"
 
-# Outputs: one yaml per original yaml (same filename), containing only skimmed
-# samples, with x_sec = x_sec_eff, n_events = N_pass, das_path -> merged files
-dataset_suffix: ""
+# Outputs: one yaml per original yaml, containing only skimmed samples, with
+# x_sec = x_sec_eff, n_events = N_pass, das_path -> merged files. dataset_infix
+# goes into dataset names and filenames before the era where present:
+# qcd_inclusive_2024 -> qcd_inclusive_reg9skim_2024, ggHHbbVV_training.yaml -> ggHHbbVV_training_reg9skim.yaml
+dataset_infix: "_reg9skim"
 output_yaml_dir: "./merge_staging/withHLT_Reg9/datasets"
 summary: "./merge_staging/withHLT_Reg9/merge_summary.csv"
