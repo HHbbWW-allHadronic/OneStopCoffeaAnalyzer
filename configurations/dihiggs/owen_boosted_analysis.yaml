@@ -9,7 +9,7 @@
       - HLT3_sel
       - HLT4_sel
       - HLT5_sel
-      - HLTcombined_sel
+      - HLT6_sel
       - noHLT_sel
 {%- endmacro %}
 
@@ -22,7 +22,7 @@
       - HLT3_sel
       - HLT4_sel
       - HLT5_sel
-      - HLTcombined_sel
+      - HLT6_sel
       - noHLT_sel
 {%- endmacro %}
 
@@ -35,7 +35,7 @@
       - HLT3_sel
       - HLT4_sel
       - HLT5_sel
-      - HLTcombined_sel
+      - HLT6_sel
       - noHLT_sel
 {%- endmacro %}
 
@@ -460,8 +460,8 @@ analyzer:
     - *HLT5_sel
     - *common_histograms
 
-  HLTcombined_sel:
-    - *HLTcombined_sel
+  HLT6_sel:
+    - *HLT6_sel
     - *common_histograms
 
   noHLT_sel:

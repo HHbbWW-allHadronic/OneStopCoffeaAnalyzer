@@ -111,7 +111,7 @@ HLT5: &HLT5
   - module_name: SimpleHLT
     triggers: [PFHT1050,AK8PFJet500]
 
-HLTcombined: &HLTcombined
+HLT6: &HLT6
   - module_name: SimpleHLT
     triggers: [230AK8BB0p06,PFHT1050,AK8PFJet500,380AK8SD30,250DiAK8SD40,260DiAK8SD30]
 
@@ -148,9 +148,9 @@ tightlep_fatquark_selection: &tightlep_fatquarks_selection
     min_count: 1
 
 
-HLTcombined_sel: &HLTcombined_sel
+HLT6_sel: &HLT6_sel
   - *common_objects
-  - *HLTcombined
+  - *HLT6
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
