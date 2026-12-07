@@ -124,7 +124,7 @@ eventlevel_selection: &eventlevel_selection
     output_col: FatJet
   - module_name: NoiseFilter
 
-tightlep_fatquark_selection: &tightlep_fatquarks_selection
+tightlep_fatquark_selection: &sel1
   - module_name: NObjFilter
     input_col: tightElectron
     selection_name: zero_electron
@@ -148,72 +148,72 @@ tightlep_fatquark_selection: &tightlep_fatquarks_selection
     min_count: 1
 
 
-HLT6_sel: &HLT6_sel
+HLT6_sel1: &HLT6_sel1
   - *common_objects
   - *HLT6
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-HLT5_sel: &HLT5_sel
+HLT5_sel1: &HLT5_sel1
   - *common_objects
   - *HLT5
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-HLT4_sel: &HLT4_sel
+HLT4_sel1: &HLT4_sel1
   - *common_objects
   - *HLT4
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-HLT3_sel: &HLT3_sel
+HLT3_sel1: &HLT3_sel1
   - *common_objects
   - *HLT3
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-HLT2_sel: &HLT2_sel
+HLT2_sel1: &HLT2_sel1
   - *common_objects
   - *HLT2
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-HLT1_sel: &HLT1_sel
+HLT1_sel1: &HLT1_sel1
   - *common_objects
   - *HLT1
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 
-noHLT_sel: &noHLT_sel
+noHLT_sel1: &noHLT_sel1
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
-  - *tightlep_fatquarks_selection
+  - *sel1
   - module_name: SelectOnColumns
     sel_name: selection
 

@@ -1,7 +1,7 @@
 {% import 'boosted_core.yaml' as core %}
 
 {%- macro all_pipelines() %}
-      - HLT6_sel
+      - HLT6_sel1
 {%- endmacro %}
 
 {{ core.objects() }}
@@ -11,10 +11,10 @@ analyzer:
   default_run_builder:
     strategy_name: NoSystematics
 
-  HLT6_sel:
-    - *HLT6_sel
+  HLT6_sel1:
+    - *HLT6_sel1
     - module_name: SaveEventsH5
-      prefix: root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw/boosted_HLT6_sel
+      prefix: root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw/boosted_HLT6_sel1
       event_vars:
         - hvvFatJet.globalParT3_QCD
         - hvvFatJet.globalParT3_XWW3q

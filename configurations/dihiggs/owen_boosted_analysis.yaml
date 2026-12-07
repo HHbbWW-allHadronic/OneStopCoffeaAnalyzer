@@ -3,40 +3,38 @@
 {%- macro signalmc_pipelines() %}
       - HLT1_presel
       - noHLT_presel
-      - HLT1_sel
-
-      - HLT2_sel
-      - HLT3_sel
-      - HLT4_sel
-      - HLT5_sel
-      - HLT6_sel
-      - noHLT_sel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
 {%- endmacro %}
 
 {%- macro mc_pipelines() %}
       - HLT1_presel
       - noHLT_presel
-      - HLT1_sel
-
-      - HLT2_sel
-      - HLT3_sel
-      - HLT4_sel
-      - HLT5_sel
-      - HLT6_sel
-      - noHLT_sel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
 {%- endmacro %}
 
 {%- macro data_pipelines() %}
 
       - HLT1_presel
       - noHLT_presel
-      - HLT1_sel
-      - HLT2_sel
-      - HLT3_sel
-      - HLT4_sel
-      - HLT5_sel
-      - HLT6_sel
-      - noHLT_sel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
 {%- endmacro %}
 
 
@@ -436,36 +434,36 @@ analyzer:
     - *noHLT_presel
     - *common_histograms
 
-  HLT1_sel:
-    - *HLT1_sel
+  HLT1_sel1:
+    - *HLT1_sel1
     - *common_histograms
 
-  HLT2_sel:
-    - *HLT2_sel
-    - *common_histograms
-
-
-  HLT3_sel:
-    - *HLT3_sel
+  HLT2_sel1:
+    - *HLT2_sel1
     - *common_histograms
 
 
-  HLT4_sel:
-    - *HLT4_sel
+  HLT3_sel1:
+    - *HLT3_sel1
+    - *common_histograms
+
+
+  HLT4_sel1:
+    - *HLT4_sel1
     - *common_histograms
 
 
 
-  HLT5_sel:
-    - *HLT5_sel
+  HLT5_sel1:
+    - *HLT5_sel1
     - *common_histograms
 
-  HLT6_sel:
-    - *HLT6_sel
+  HLT6_sel1:
+    - *HLT6_sel1
     - *common_histograms
 
-  noHLT_sel:
-    - *noHLT_sel
+  noHLT_sel1:
+    - *noHLT_sel1
     - *common_histograms
 
 
