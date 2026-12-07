@@ -6,30 +6,27 @@ from typing import Optional
 
 
 @define
-class GlobalParT3XbbDiscriminator(AnalyzerModule):
+class T_Xbb(AnalyzerModule):
     """
     Computes the mass-decorrelated GlobalParT-3 X->bb discriminator score:
     D = sig / (sig + bkg)
     """
 
     input_col: Column
-    output_col: Column
-    sig_branch: str = "globalParT3_Xbb"
-    qcd_branch: str = "globalParT3_QCD"
+    qcd_col: Column = Column("globalParT3_QCD")
+    sig_col: Column = Column("globalParT3_Xbb")
 
     def run(self, columns, params):
         jets = columns[self.input_col]
 
-        sig = jets[self.sig_branch]
-        bkg = jets[self.qcd_branch]
-
+        sig = jets[self.sig_col]
+        bkg = jets[self.qcd_col]
 
         denom = sig + bkg
 
-        # Compute ratio safely to prevent 0/0 division NaNs
         disc = ak.where(denom > 0, sig / denom, 0.0)
 
-        columns[self.output_col] = disc
+        columns[self.input_col + Column("T_Xbb")] = disc
 
         return columns, []
 
@@ -37,8 +34,7 @@ class GlobalParT3XbbDiscriminator(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
+        return [self.input_col + Column("T_Xbb")]
 
 
 @define
@@ -48,20 +44,19 @@ class RegressedMass(AnalyzerModule):
     """
 
     input_col: Column
-    output_col: Column 
-    corr_branch: str = "globalParT3_massCorrGeneric"
-    mass_branch: str = "mass"
-    raw_factor_branch: str = "rawFactor"
+    corr_col: Column = Column("globalParT3_massCorrGeneric")
+    mass_col: Column = Column("mass")
+    raw_factor_col: Column = Column("rawFactor")
 
     def run(self, columns, params):
         jets = columns[self.input_col]
 
-        corr = jets[self.corr_branch]
-        mass = jets[self.mass_branch]
-        raw_factor = jets[self.raw_factor_branch]
+        corr = jets[self.corr_col]
+        mass = jets[self.mass_col]
+        raw_factor = jets[self.raw_factor_col]
 
         reg_mass = corr * mass * (1.0 - raw_factor)
-        columns[self.output_col] = reg_mass
+        columns[self.input_col + Column("massRegressed")] = reg_mass
 
         return columns, []
 
@@ -69,19 +64,17 @@ class RegressedMass(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
+        return [self.input_col + Column("massRegressed")]
 
 
 @define
-class THVVMaker(AnalyzerModule):
+class T_HVV(AnalyzerModule):
     """
     Computes GlobalParT-3 H->VV discriminant score:
     T_HVV = (P_HVV4q + P_HVV3q) / (P_QCD + P_Top + P_HVV4q + P_HVV3q)
     """
 
     input_col: Column
-    output_col: Column
 
     def run(self, columns, params):
         fatjets = columns[self.input_col]
@@ -100,10 +93,8 @@ class THVVMaker(AnalyzerModule):
 
         thvv = ak.where(den > 0, num / den, 0.0)
 
-        fatjets["globalParT3_Top"] = p_top
-        fatjets["THVV"] = thvv
-
-        columns[self.output_col] = fatjets
+        columns[self.input_col + Column("globalParT3_Top")] = p_top
+        columns[self.input_col + Column("T_HVV")] = thvv
 
         return columns, []
 
@@ -111,12 +102,10 @@ class THVVMaker(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
-
-
-
-
+        return [
+            self.input_col + Column("T_HVV"),
+            self.input_col + Column("globalParT3_Top"),
+        ]
 
 
 @define
@@ -183,4 +172,3 @@ class HHKinematicVarsMaker(AnalyzerModule):
 
     def outputs(self, metadata):
         return [self.output_col]
-

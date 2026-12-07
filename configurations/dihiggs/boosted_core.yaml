@@ -1,23 +1,5 @@
 {% macro objects() -%}
 common_objects: &common_objects
-  - module_name: RegressedMass
-    input_col: FatJet
-    output_col: FatJet.massRegressed
-
-  - module_name: GlobalParT3XbbDiscriminator
-    input_col: FatJet
-    output_col: FatJet.xbbDiscrim
-
-
-
-  - module_name: JetID
-    input_col: Jet
-    output_col: Jet.jetId
-
-  - module_name: JetID
-    input_col: FatJet
-    output_col: FatJet.jetId
-
   - module_name: HElectronMaker
     input_col: Electron
     output_col: tightElectron
@@ -44,7 +26,7 @@ common_objects: &common_objects
     id_working_point: "tightId"
     min_pt: 15
     max_abs_eta: 2.4
-    iso_working_pt: "tight"
+    iso_working_point: "tight"
 
   - module_name: HMuonMaker
     input_col: Muon
@@ -52,81 +34,59 @@ common_objects: &common_objects
     id_working_point: "looseId"
     min_pt: 5
     max_abs_eta: 2.4
-    iso_working_pt: "loose"
+    iso_working_point: "loose"
 
-  - module_name: HJetFilter
-    input_col: Jet
-    output_col: goodJet
-    include_pu_id: False
-    include_jet_id: True
-    min_pt: 25
-    max_abs_eta: 2.4
-
-  - module_name: HJetFilter
-    input_col: Jet
-    output_col: goodQvGJet
-    include_pu_id: False
-    include_jet_id: True
-    min_pt: 25
-    max_abs_eta: 2.4
-    min_btagPNetQvG: 0.3
-
-  - module_name: HJetFilter
-    input_col: Jet
-    output_col: lowJet
-    include_pu_id: False
-    include_jet_id: True
-    min_pt: 15
-    max_abs_eta: 2.4
-
-
-  - module_name: THVVMaker
+  - module_name: RegressedMass
     input_col: FatJet
-    output_col: FatJet
 
+  - module_name: T_Xbb
+    input_col: FatJet
+
+  - module_name: T_HVV
+    input_col: FatJet
+
+  - module_name: JetID
+    input_col: FatJet
 
   - module_name: FatJetMaker
     input_col: FatJet
-    output_col: boostedFatJet
+    output_col: goodFatJet
     min_mass: 50.0
     max_mass: 250.0
 
   - module_name: FatJetMaker
     input_col: FatJet
-    output_col: boostedFatBJet
+    output_col: xbbFatJet
     min_mass: 50.0
     max_mass: 250.0
     min_xbb: 0.8
 
   - module_name: Count
-    input_col: boostedFatBJet
-    output_col: NboostedFatBJet
+    input_col: xbbFatJet
+    output_col: NxbbFatJet
 
   - module_name: Count
-    input_col: boostedFatJet
-    output_col: NboostedFatJet
+    input_col: goodFatJet
+    output_col: NgoodFatJet
 
   - module_name: HHCandidateSelector
-    input_col: boostedFatJet
-    bb_output_col: bbFatJet
-    vv_output_col: vvFatJet
+    input_col: goodFatJet
+    bb_output_col: hbbFatJet
+    vv_output_col: hvvFatJet
     min_xbb: 0.8
-    xbb_branch: xbbDiscrim
-    thvv_branch: THVV
 
   - module_name: Count
-    input_col: bbFatJet
-    output_col: NbbFatJet
+    input_col: hbbFatJet
+    output_col: NhbbFatJet
 
   - module_name: Count
-    input_col: vvFatJet
-    output_col: NvvFatJet
+    input_col: hvvFatJet
+    output_col: NhvvFatJet
 
   - module_name: HHKinematicVarsMaker
-    bb_col: bbFatJet
-    vv_col: vvFatJet
+    bb_col: hbbFatJet
+    vv_col: hvvFatJet
     output_col: HH
-
 
 {%- endmacro %}
 
@@ -135,27 +95,23 @@ hlt_selection: &hlt_selection
   - module_name: SimpleHLT
     triggers: [230AK8BB0p06]
 
-
 hlt_selection2: &hlt_selection2
   - module_name: SimpleHLT
     triggers: [250AK8BB0p06]
-
 
 hlt_selection3: &hlt_selection3
   - module_name: SimpleHLT
     triggers: [220AK82AK42B]
 
-
 hlt_selection4: &hlt_selection4
   - module_name: SimpleHLT
     triggers: [230AK8BB0p10]
-
 
 hlt_selection5: &hlt_selection5
   - module_name: SimpleHLT
     triggers: [PFHT1050,AK8PFJet500]
 
-hlt_selection: &hlt_selection6
+hlt_selection6: &hlt_selection6
   - module_name: SimpleHLT
     triggers: [230AK8BB0p06,PFHT1050,AK8PFJet500,380AK8SD30,250DiAK8SD40,260DiAK8SD30]
 
@@ -182,13 +138,13 @@ tightlep_fatquark_selection: &tightlep_fatquarks_selection
     max_count: 0
 
   - module_name: NObjFilter
-    input_col: boostedFatJet
-    selection_name: min_boosted_fatjet
+    input_col: goodFatJet
+    selection_name: min_good_fatjet
     min_count: 2
 
   - module_name: NObjFilter
-    input_col: boostedFatBJet
-    selection_name: min_boosted_fatbjet
+    input_col: xbbFatJet
+    selection_name: min_good_bfatjet
     min_count: 1
 
 

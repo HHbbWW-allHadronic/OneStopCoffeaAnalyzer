@@ -16,15 +16,15 @@ analyzer:
     - module_name: SaveEventsH5
       prefix: root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw/boosted_withHLT_ObjDef6
       event_vars:
-        - vvFatJet.globalParT3_QCD
-        - vvFatJet.globalParT3_XWW3q
-        - vvFatJet.globalParT3_XWW4q
-        - vvFatJet.globalParT3_Top
-        - vvFatJet.pt
-        - vvFatJet.massRegressed
-        - bbFatJet.pt
-        - bbFatJet.massRegressed
-        - bbFatJet.xbbDiscrim
+        - hvvFatJet.globalParT3_QCD
+        - hvvFatJet.globalParT3_XWW3q
+        - hvvFatJet.globalParT3_XWW4q
+        - hvvFatJet.globalParT3_Top
+        - hvvFatJet.pt
+        - hvvFatJet.massRegressed
+        - hbbFatJet.pt
+        - hbbFatJet.massRegressed
+        - hbbFatJet.T_Xbb
         - HH.m_jj
         - HH.pt_jj
         - HH.dPhi_jj
