@@ -21,8 +21,6 @@ class JetID(AnalyzerModule):
     ----------
     input_col : Column
         Column containing the input jet collection to be processed.
-    output_col: Column
-        Column containing the output jetIds.
     Notes
     -----
     - V12 has different recipe than V13, V14, V15 per JME POG.
@@ -32,7 +30,6 @@ class JetID(AnalyzerModule):
     """
 
     input_col: Column
-    output_col: Column
 
     def run(self, columns, params):
         metadata = columns.metadata
@@ -100,14 +97,14 @@ class JetID(AnalyzerModule):
             )
         else:
             jet_id = jets.jetId
-        columns[self.output_col] = jet_id
+        columns[self.input_col + Column("jetId")] = jet_id
         return columns, []
 
     def inputs(self, metadata):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
+        return [self.input_col + Column("jetId")]
 
 
 @define
