@@ -1,42 +1,42 @@
 {% import 'boosted_core.yaml' as core %}
 
 {%- macro signalmc_pipelines() %}
-      - withHLT_NoSelection
-      - NoSelection
-      - withHLT_ObjDef1
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel
 
-      - withHLT_ObjDef2
-      - withHLT_ObjDef3
-      - withHLT_ObjDef4
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - noHLT_ObjDef1
+      - HLT2_sel
+      - HLT3_sel
+      - HLT4_sel
+      - HLT5_sel
+      - HLTcombined_sel
+      - noHLT_sel
 {%- endmacro %}
 
 {%- macro mc_pipelines() %}
-      - withHLT_NoSelection
-      - NoSelection
-      - withHLT_ObjDef1
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel
 
-      - withHLT_ObjDef2
-      - withHLT_ObjDef3
-      - withHLT_ObjDef4
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - noHLT_ObjDef1
+      - HLT2_sel
+      - HLT3_sel
+      - HLT4_sel
+      - HLT5_sel
+      - HLTcombined_sel
+      - noHLT_sel
 {%- endmacro %}
 
 {%- macro data_pipelines() %}
 
-      - withHLT_NoSelection
-      - NoSelection
-      - withHLT_ObjDef1
-      - withHLT_ObjDef2
-      - withHLT_ObjDef3
-      - withHLT_ObjDef4
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - noHLT_ObjDef1
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel
+      - HLT2_sel
+      - HLT3_sel
+      - HLT4_sel
+      - HLT5_sel
+      - HLTcombined_sel
+      - noHLT_sel
 {%- endmacro %}
 
 
@@ -428,44 +428,44 @@ analyzer:
   default_run_builder:
     strategy_name: NoSystematics
 
-  withHLT_NoSelection:
-    - *withHLT_NoSelection
+  HLT1_presel:
+    - *HLT1_presel
     - *common_histograms
 
-  NoSelection:
-    - *NoSelection
+  noHLT_presel:
+    - *noHLT_presel
     - *common_histograms
 
-  withHLT_ObjDef1:
-    - *withHLT_ObjDef1
+  HLT1_sel:
+    - *HLT1_sel
     - *common_histograms
 
-  withHLT_ObjDef2:
-    - *withHLT_ObjDef2
-    - *common_histograms
-
-
-  withHLT_ObjDef3:
-    - *withHLT_ObjDef3
+  HLT2_sel:
+    - *HLT2_sel
     - *common_histograms
 
 
-  withHLT_ObjDef4:
-    - *withHLT_ObjDef4
+  HLT3_sel:
+    - *HLT3_sel
+    - *common_histograms
+
+
+  HLT4_sel:
+    - *HLT4_sel
     - *common_histograms
 
 
 
-  withHLT_ObjDef5:
-    - *withHLT_ObjDef5
+  HLT5_sel:
+    - *HLT5_sel
     - *common_histograms
 
-  withHLT_ObjDef6:
-    - *withHLT_ObjDef6
+  HLTcombined_sel:
+    - *HLTcombined_sel
     - *common_histograms
 
-  noHLT_ObjDef1:
-    - *noHLT_ObjDef1
+  noHLT_sel:
+    - *noHLT_sel
     - *common_histograms
 
 

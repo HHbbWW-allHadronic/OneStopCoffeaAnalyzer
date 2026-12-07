@@ -91,27 +91,27 @@ common_objects: &common_objects
 {%- endmacro %}
 
 {% macro regions() -%}
-hlt_selection: &hlt_selection
+HLT1: &HLT1
   - module_name: SimpleHLT
     triggers: [230AK8BB0p06]
 
-hlt_selection2: &hlt_selection2
+HLT2: &HLT2
   - module_name: SimpleHLT
     triggers: [250AK8BB0p06]
 
-hlt_selection3: &hlt_selection3
+HLT3: &HLT3
   - module_name: SimpleHLT
     triggers: [220AK82AK42B]
 
-hlt_selection4: &hlt_selection4
+HLT4: &HLT4
   - module_name: SimpleHLT
     triggers: [230AK8BB0p10]
 
-hlt_selection5: &hlt_selection5
+HLT5: &HLT5
   - module_name: SimpleHLT
     triggers: [PFHT1050,AK8PFJet500]
 
-hlt_selection6: &hlt_selection6
+HLTcombined: &HLTcombined
   - module_name: SimpleHLT
     triggers: [230AK8BB0p06,PFHT1050,AK8PFJet500,380AK8SD30,250DiAK8SD40,260DiAK8SD30]
 
@@ -148,9 +148,9 @@ tightlep_fatquark_selection: &tightlep_fatquarks_selection
     min_count: 1
 
 
-withHLT_ObjDef6: &withHLT_ObjDef6
+HLTcombined_sel: &HLTcombined_sel
   - *common_objects
-  - *hlt_selection6
+  - *HLTcombined
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -158,9 +158,9 @@ withHLT_ObjDef6: &withHLT_ObjDef6
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_ObjDef5: &withHLT_ObjDef5
+HLT5_sel: &HLT5_sel
   - *common_objects
-  - *hlt_selection5
+  - *HLT5
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -168,9 +168,9 @@ withHLT_ObjDef5: &withHLT_ObjDef5
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_ObjDef4: &withHLT_ObjDef4
+HLT4_sel: &HLT4_sel
   - *common_objects
-  - *hlt_selection4
+  - *HLT4
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -178,9 +178,9 @@ withHLT_ObjDef4: &withHLT_ObjDef4
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_ObjDef3: &withHLT_ObjDef3
+HLT3_sel: &HLT3_sel
   - *common_objects
-  - *hlt_selection3
+  - *HLT3
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -188,9 +188,9 @@ withHLT_ObjDef3: &withHLT_ObjDef3
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_ObjDef2: &withHLT_ObjDef2
+HLT2_sel: &HLT2_sel
   - *common_objects
-  - *hlt_selection2
+  - *HLT2
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -198,9 +198,9 @@ withHLT_ObjDef2: &withHLT_ObjDef2
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_ObjDef1: &withHLT_ObjDef1
+HLT1_sel: &HLT1_sel
   - *common_objects
-  - *hlt_selection
+  - *HLT1
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
@@ -208,7 +208,7 @@ withHLT_ObjDef1: &withHLT_ObjDef1
   - module_name: SelectOnColumns
     sel_name: selection
 
-noHLT_ObjDef1: &noHLT_ObjDef1
+noHLT_sel: &noHLT_sel
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
@@ -217,16 +217,16 @@ noHLT_ObjDef1: &noHLT_ObjDef1
   - module_name: SelectOnColumns
     sel_name: selection
 
-withHLT_NoSelection: &withHLT_NoSelection
+HLT1_presel: &HLT1_presel
   - *common_objects
-  - *hlt_selection
+  - *HLT1
   - *eventlevel_selection
   - module_name: SelectOnColumns
     sel_name: preselection
   - module_name: SelectOnColumns
     sel_name: selection
 
-NoSelection: &NoSelection
+noHLT_presel: &noHLT_presel
   - *common_objects
   - *eventlevel_selection
   - module_name: SelectOnColumns
