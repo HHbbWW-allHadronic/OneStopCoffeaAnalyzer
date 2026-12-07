@@ -1,11 +1,11 @@
 # H5 File Merge Configuration: boosted bbVV NN skim
-# Merges the output of configurations/dihiggs/nn_skimming.yaml (scripts/merge_h5.py)
+# Merges the output of configurations/dihiggs/owen_nn_skimming.yaml (scripts/merge_h5.py)
 #   python merge_h5.py --config merge_boosted_config.yaml [--dry-run]
 
-# Must match the SaveEventsH5 prefix in configurations/dihiggs/nn_skimming.yaml
-source_dir: "root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw/boosted_withHLT_ObjDef6"
+# Must match the SaveEventsH5 prefix in configurations/dihiggs/owen_nn_skimming.yaml
+source_dir: "root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw/boosted_HLT6_sel1"
 
-output_dir: "./slimmedskims/2024/boosted_withHLT_ObjDef6/"
+output_dir: "./slimmedskims/2024/boosted_HLT6_sel1/"
 
 chunk_size: 8192
 
