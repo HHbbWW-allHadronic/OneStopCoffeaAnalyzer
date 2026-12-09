@@ -1,4 +1,5 @@
-- name: ggHH2b2V6q_2024_eval_deduped
+# Duplicate-free file list (GROUP_MERGED / MERGED); replaces an earlier version that contained duplicate events.
+- name: ggHH2b2V6q_eval_2024
   sample_type: MC
   title: "ggHH2b2V6q"
   n_events: 349473

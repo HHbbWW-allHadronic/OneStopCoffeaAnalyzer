@@ -1,0 +1,487 @@
+{% import 'boosted_core.yaml' as core %}
+
+{%- macro signalmc_pipelines() %}
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
+{%- endmacro %}
+
+{%- macro mc_pipelines() %}
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
+{%- endmacro %}
+
+{%- macro data_pipelines() %}
+
+      - HLT1_presel
+      - noHLT_presel
+      - HLT1_sel1
+      - HLT2_sel1
+      - HLT3_sel1
+      - HLT4_sel1
+      - HLT5_sel1
+      - HLT6_sel1
+      - noHLT_sel1
+{%- endmacro %}
+
+
+common_histograms: &common_histograms
+    
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_QCD
+  input_cols: [goodFatJet.globalParT3_QCD]
+  axes:
+    - name: "Good FatJet GlobalParT3 QCD score"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_Xbb
+  input_cols: [goodFatJet.globalParT3_Xbb]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to bb$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_Xcc
+  input_cols: [goodFatJet.globalParT3_Xcc]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to cc$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_Xcs
+  input_cols: [goodFatJet.globalParT3_Xcs]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to cs$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_Xqq
+  input_cols: [goodFatJet.globalParT3_Xqq]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to qq$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_XWW3q
+  input_cols: [goodFatJet.globalParT3_XWW3q]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to WW$ (3q) score"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_XWW4q
+  input_cols: [goodFatJet.globalParT3_XWW4q]
+  axes:
+    - name: "Good FatJet GlobalParT3 $X\\to WW$ (4q) score"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_TopbWq
+  input_cols: [goodFatJet.globalParT3_TopbWq]
+  axes:
+    - name: "Good FatJet GlobalParT3 $t\\to bWq$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_globalParT3_TopbWqq
+  input_cols: [goodFatJet.globalParT3_TopbWqq]
+  axes:
+    - name: "Good FatJet GlobalParT3 $t\\to bWqq$ score"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_T_HVV
+  input_cols: [goodFatJet.T_HVV]
+  axes:
+    - name: "Good FatJet $T_{HVV}$"
+      start: 0
+      stop: 1
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: FatJet_pt
+  input_cols: [FatJet.pt]
+  axes:
+    - name: "FatJet $p_{T}$ [GeV]"
+      start: 0
+      stop: 1000
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: FatJet_eta
+  input_cols: [FatJet.eta]
+  axes:
+    - name: "FatJet $\\eta$"
+      start: -3
+      stop: 3
+      bins: 30
+
+
+- module_name: SimpleHistogram
+  hist_name: FatJet_T_Xbb
+  input_cols: [FatJet.T_Xbb]
+  axes:
+    - name: "FatJet $T_{Xbb}$"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+
+- module_name: SimpleHistogram
+  hist_name: FatJet_massRegressed
+  input_cols: [FatJet.massRegressed]
+  axes:
+    - name: "FatJet $m_{reg}$ [GeV]"
+      start: 0
+      stop: 300
+      bins: 60
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_pt
+  input_cols: [goodFatJet.pt]
+  axes:
+    - name: "Good FatJet $p_{T}$ [GeV]"
+      start: 0
+      stop: 1000
+      bins: 20
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_eta
+  input_cols: [goodFatJet.eta]
+  axes:
+    - name: "Good FatJet $\\eta$"
+      start: -2.5
+      stop: 2.5
+      bins: 30
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_T_Xbb
+  input_cols: [goodFatJet.T_Xbb]
+  axes:
+    - name: "Good FatJet $T_{Xbb}$"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: goodFatJet_massRegressed
+  input_cols: [goodFatJet.massRegressed]
+  axes:
+    - name: "Good FatJet $m_{reg}$ [GeV]"
+      start: 0
+      stop: 300
+      bins: 60
+
+- module_name: SimpleHistogram
+  hist_name: NgoodFatJet
+  input_cols: [NgoodFatJet]
+  axes:
+    - name: "$N_{good\\ FatJet}$"
+      start: -0.5
+      stop: 20.5
+      bins: 21
+
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_T_HVV
+  input_cols: [hvvFatJet.T_HVV]
+  axes:
+    - name: "VV-candidate $T_{HVV}$"
+      start: 0
+      stop: 1
+      bins: 20
+
+
+- module_name: SimpleHistogram
+  hist_name: hbbFatJet_mass
+  input_cols: [hbbFatJet.mass]
+  axes:
+    - name: "bb-candidate $m$ [GeV]"
+      start: 0
+      stop: 250
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hbbFatJet_massRegressed
+  input_cols: [hbbFatJet.massRegressed]
+  axes:
+    - name: "bb-candidate $m_{reg}$ [GeV]"
+      start: 0
+      stop: 250
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hbbFatJet_pt
+  input_cols: [hbbFatJet.pt]
+  axes:
+    - name: "bb-candidate $p_{T}$ [GeV]"
+      start: 200
+      stop: 1000
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hbbFatJet_eta
+  input_cols: [hbbFatJet.eta]
+  axes:
+    - name: "bb-candidate $\\eta$"
+      start: -2.5
+      stop: 2.5
+      bins: 30
+
+- module_name: SimpleHistogram
+  hist_name: hbbFatJet_phi
+  input_cols: [hbbFatJet.phi]
+  axes:
+    - name: "bb-candidate $\\phi$ [rad]"
+      start: -3.14159
+      stop: 3.14159
+      bins: 32
+
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_mass
+  input_cols: [hvvFatJet.mass]
+  axes:
+    - name: "VV-candidate $m$ [GeV]"
+      start: 0
+      stop: 250
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_massRegressed
+  input_cols: [hvvFatJet.massRegressed]
+  axes:
+    - name: "VV-candidate $m_{reg}$ [GeV]"
+      start: 0
+      stop: 250
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_pt
+  input_cols: [hvvFatJet.pt]
+  axes:
+    - name: "VV-candidate $p_{T}$ [GeV]"
+      start: 200
+      stop: 1000
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_eta
+  input_cols: [hvvFatJet.eta]
+  axes:
+    - name: "VV-candidate $\\eta$"
+      start: -2.5
+      stop: 2.5
+      bins: 30
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_phi
+  input_cols: [hvvFatJet.phi]
+  axes:
+    - name: "VV-candidate $\\phi$ [rad]"
+      start: -3.14159
+      stop: 3.14159
+      bins: 32
+
+
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_globalParT3_QCD
+  input_cols: [hvvFatJet.globalParT3_QCD]
+  axes:
+    - name: "VV-candidate GlobalParT3 QCD score"
+      start: 0
+      stop: 1
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_globalParT3_XWW3q
+  input_cols: [hvvFatJet.globalParT3_XWW3q]
+  axes:
+    - name: "VV-candidate GlobalParT3 $X\\to WW$ (3q) score"
+      start: 0
+      stop: 1
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_globalParT3_XWW4q
+  input_cols: [hvvFatJet.globalParT3_XWW4q]
+  axes:
+    - name: "VV-candidate GlobalParT3 $X\\to WW$ (4q) score"
+      start: 0
+      stop: 1
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: PuppiMET_pt
+  input_cols: [PuppiMET.pt]
+  axes:
+    - name: "$p_{T}^{miss}$ [GeV]"
+      start: 0
+      stop: 500
+      bins: 50
+
+
+
+- module_name: SimpleHistogram
+  hist_name: HH_m_jj
+  input_cols: [HH.m_jj]
+  axes:
+    - name: "$m_{jj}$ [GeV]"
+      start: 0
+      stop: 2000
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: HH_pt_jj
+  input_cols: [HH.pt_jj]
+  axes:
+    - name: "$p_{T}^{jj}$ [GeV]"
+      start: 0
+      stop: 800
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: HH_dPhi_jj
+  input_cols: [HH.dPhi_jj]
+  axes:
+    - name: "$|\\Delta\\phi_{jj}|$ [rad]"
+      start: 0
+      stop: 3.14159
+      bins: 32
+
+- module_name: SimpleHistogram
+  hist_name: HH_ratio_ptVV_ptbb
+  input_cols: [HH.ratio_ptVV_ptbb]
+  axes:
+    - name: "$p_{T}^{VV} / p_{T}^{bb}$"
+      start: 0
+      stop: 3
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: HH_ratio_ptVV_ptjj
+  input_cols: [HH.ratio_ptVV_ptjj]
+  axes:
+    - name: "$p_{T}^{VV} / p_{T}^{jj}$"
+      start: 0
+      stop: 3
+      bins: 50
+
+- module_name: SimpleHistogram
+  hist_name: hvvFatJet_globalParT3_Top
+  input_cols: [hvvFatJet.globalParT3_Top]
+  axes:
+    - name: "VV-candidate GlobalParT3 top score"
+      start: 0
+      stop: 1
+      bins: 50
+
+{{ core.objects() }}
+{{ core.regions() }}
+
+analyzer:
+  default_run_builder:
+    strategy_name: NoSystematics
+
+  HLT1_presel:
+    - *HLT1_presel
+    - *common_histograms
+
+  noHLT_presel:
+    - *noHLT_presel
+    - *common_histograms
+
+  HLT1_sel1:
+    - *HLT1_sel1
+    - *common_histograms
+
+  HLT2_sel1:
+    - *HLT2_sel1
+    - *common_histograms
+
+
+  HLT3_sel1:
+    - *HLT3_sel1
+    - *common_histograms
+
+
+  HLT4_sel1:
+    - *HLT4_sel1
+    - *common_histograms
+
+
+
+  HLT5_sel1:
+    - *HLT5_sel1
+    - *common_histograms
+
+  HLT6_sel1:
+    - *HLT6_sel1
+    - *common_histograms
+
+  noHLT_sel1:
+    - *noHLT_sel1
+    - *common_histograms
+
+
+location_priorities: [".*(T0|T1|T2).*","eos"]
+
+event_collections:
+  - dataset: 'ggHH2b2V6q_2024'
+    pipelines: 
+    {{ signalmc_pipelines() }}
+  - dataset: 'data_HHParking_2024*'
+    pipelines:
+    {{ data_pipelines() }} 
+  - dataset: 'qcd_inclusive_2024*'
+    pipelines:
+    {{ mc_pipelines() }}
+  - dataset: 'tt_hadronic_2024*'
+    pipelines:
+    {{ mc_pipelines() }}
+  - dataset: 'tt_semileptonic_2024*'
+    pipelines:
+    {{ mc_pipelines() }}

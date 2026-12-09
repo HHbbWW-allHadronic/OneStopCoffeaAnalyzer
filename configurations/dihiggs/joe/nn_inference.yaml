@@ -7,18 +7,18 @@ analyzer:
   default_run_builder:
     strategy_name: NoSystematics
 
-  withHLT_ObjDef9:
-    - *withHLT_ObjDef9
+  withHLT_Reg9:
+    - *withHLT_Reg9
 
     - module_name: PromoteAttributeToBracket
-      input_col: lowJet
+      input_col: goodJet
       nest_col: storedE
       attribute_name: e
 
     - module_name: ABCDiHiggsInference
-      jet_col: lowJet
+      jet_col: goodJet
       jet_vars: [pt, eta, phi, storedE, btag, btagPNetQvG, btagUParTAK4CvB, btagUParTAK4CvL]
-      global_cols: [HT, nontop2b_qvg_threejet.mass, b_dijet.mass]
+      global_cols: [HT_high, nontop2b_qvg_threejet.mass, b_dijet.mass]
       output_cols: [Disc1]
       model_path: nn_models/skim9_mlp_sd30_s42/model_best.pt
       preprocessing_path: nn_models/skim9_mlp_sd30_s42/preprocessing.json
@@ -136,9 +136,9 @@ analyzer:
 
     - module_name: SimpleHistogram
       hist_name: Disc1_sig_HT_2d
-      input_cols: [HT, Disc1.sig]
+      input_cols: [HT_high, Disc1.sig]
       axes:
-        - name: HT
+        - name: HT_high
           start: 0
           stop: 3000
           bins: 60
@@ -150,9 +150,9 @@ analyzer:
 
     - module_name: SimpleHistogram
       hist_name: Disc1_tt_HT_2d
-      input_cols: [HT, Disc1.tt]
+      input_cols: [HT_high, Disc1.tt]
       axes:
-        - name: HT
+        - name: HT_high
           start: 0
           stop: 3000
           bins: 60
@@ -164,9 +164,9 @@ analyzer:
 
     - module_name: SimpleHistogram
       hist_name: Disc1_qcd_HT_2d
-      input_cols: [HT, Disc1.qcd]
+      input_cols: [HT_high, Disc1.qcd]
       axes:
-        - name: HT
+        - name: HT_high
           start: 0
           stop: 3000
           bins: 60
@@ -177,10 +177,10 @@ analyzer:
           bins: 20
 
     - module_name: JetVarRankHistograms
-      hist_name: lowJet_pt_{}_2d
-      input_col: lowJet.pt
+      hist_name: goodJet_pt_{}_2d
+      input_col: goodJet.pt
       axis:
-        name: "lowJet $p_{T,idx}$"
+        name: "goodJet $p_{T,idx}$"
         start: 0
         stop: 1000
         bins: 20
@@ -202,10 +202,10 @@ analyzer:
           bins: 20
 
     - module_name: JetVarRankHistograms
-      hist_name: lowJet_eta_{}_2d
-      input_col: lowJet.eta
+      hist_name: goodJet_eta_{}_2d
+      input_col: goodJet.eta
       axis:
-        name: "lowJet $\\eta_{idx}$"
+        name: "goodJet $\\eta_{idx}$"
         start: -4
         stop: 4
         bins: 20
@@ -226,10 +226,10 @@ analyzer:
           bins: 20
 
     - module_name: JetVarRankHistograms
-      hist_name: lowJet_phi_{}_2d
-      input_col: lowJet.phi
+      hist_name: goodJet_phi_{}_2d
+      input_col: goodJet.phi
       axis:
-        name: "lowJet $\\phi_{idx}$"
+        name: "goodJet $\\phi_{idx}$"
         start: -4
         stop: 4
         bins: 20
@@ -250,10 +250,10 @@ analyzer:
           bins: 20
 
     - module_name: JetVarRankHistograms
-      hist_name: lowJet_mass_{}_2d
-      input_col: lowJet.mass
+      hist_name: goodJet_mass_{}_2d
+      input_col: goodJet.mass
       axis:
-        name: "lowJet $m_{idx}$"
+        name: "goodJet $m_{idx}$"
         start: 0
         stop: 250
         bins: 20
@@ -275,10 +275,10 @@ analyzer:
           bins: 20 
 
     - module_name: JetVarRankHistograms
-      hist_name: lowJet_btag_{}_2d
-      input_col: lowJet.btagUParTAK4B
+      hist_name: goodJet_btag_{}_2d
+      input_col: goodJet.btagUParTAK4B
       axis:
-        name: "lowJet UParTB$_{idx}$"
+        name: "goodJet UParTB$_{idx}$"
         start: 0
         stop: 1
         bins: 20
@@ -301,15 +301,15 @@ analyzer:
 location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*","eos"]
 
 event_collections:
-  - dataset: 'ggHH2b2V6q_eval_2024*'
+  - dataset: 'ggHH2b2V6q_eval_2024'
     pipelines: 
-      - withHLT_ObjDef9
+      - withHLT_Reg9
   {# - dataset: 'qcd_inclusive_2024*'
     pipelines:
-      - withHLT_ObjDef9
+      - withHLT_Reg9
   - dataset: 'tt_hadronic_2024*'
     pipelines:
-      - withHLT_ObjDef9
+      - withHLT_Reg9
   - dataset: 'tt_semileptonic_2024*'
     pipelines:
-      - withHLT_ObjDef9 #}
+      - withHLT_Reg9 #}

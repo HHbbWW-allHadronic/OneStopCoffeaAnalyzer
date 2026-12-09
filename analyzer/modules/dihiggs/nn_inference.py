@@ -158,16 +158,16 @@ class ABCDiHiggsInference(AnalyzerModule):
     by their name with ``.`` replaced by ``_``, the rule ``SaveEventsH5`` writes
     the training variables with.
 
-    A matching configuration for the ``withHLT_ObjDef9`` skim::
+    A matching configuration for the ``withHLT_Reg9`` skim::
 
         - module_name: PromoteAttributeToBracket
-          input_col: lowJet
+          input_col: goodJet
           nest_col: storedE
           attribute_name: e
         - module_name: ABCDiHiggsInference
-          jet_col: lowJet
+          jet_col: goodJet
           jet_vars: [pt, eta, phi, storedE, btag, btagPNetQvG, btagUParTAK4CvB, btagUParTAK4CvL]
-          global_cols: [HT, nontop2b_qvg_threejet.mass, b_dijet.mass]
+          global_cols: [HT_high, nontop2b_qvg_threejet.mass, b_dijet.mass]
           output_cols: [Disc1]
           model_path: nn_models/<run>/model_best.pt
           preprocessing_path: nn_models/<run>/preprocessing.json
@@ -1078,7 +1078,7 @@ class DiHiggsMassMultiplicitySplit(AnalyzerModule):
     re-sorted leftover pool, since our jet collection is capped at 6 (the
     SPANet input-size constraint) -- H2 already *is* the complete leftover
     set, there is nothing further to select from a larger pool the way
-    ABCD's unbounded goodJet collection needs.
+    ABCD's unbounded highJet collection needs.
 
     Works identically, with no branching, on either of the two H2 shapes
     this analysis produces:

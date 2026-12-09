@@ -6,30 +6,27 @@ from typing import Optional
 
 
 @define
-class GlobalParT3XbbDiscriminator(AnalyzerModule):
+class T_Xbb(AnalyzerModule):
     """
     Computes the mass-decorrelated GlobalParT-3 X->bb discriminator score:
     D = sig / (sig + bkg)
     """
 
     input_col: Column
-    output_col: Column
-    sig_branch: str = "globalParT3_Xbb"
-    qcd_branch: str = "globalParT3_QCD"
+    qcd_col: Column = Column("globalParT3_QCD")
+    sig_col: Column = Column("globalParT3_Xbb")
 
     def run(self, columns, params):
         jets = columns[self.input_col]
 
-        sig = jets[self.sig_branch]
-        bkg = jets[self.qcd_branch]
-
+        sig = jets[self.sig_col]
+        bkg = jets[self.qcd_col]
 
         denom = sig + bkg
 
-        # Compute ratio safely to prevent 0/0 division NaNs
         disc = ak.where(denom > 0, sig / denom, 0.0)
 
-        columns[self.output_col] = disc
+        columns[self.input_col + Column("T_Xbb")] = disc
 
         return columns, []
 
@@ -37,8 +34,7 @@ class GlobalParT3XbbDiscriminator(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
+        return [self.input_col + Column("T_Xbb")]
 
 
 @define
@@ -48,20 +44,19 @@ class RegressedMass(AnalyzerModule):
     """
 
     input_col: Column
-    output_col: Column 
-    corr_branch: str = "globalParT3_massCorrGeneric"
-    mass_branch: str = "mass"
-    raw_factor_branch: str = "rawFactor"
+    corr_col: Column = Column("globalParT3_massCorrGeneric")
+    mass_col: Column = Column("mass")
+    raw_factor_col: Column = Column("rawFactor")
 
     def run(self, columns, params):
         jets = columns[self.input_col]
 
-        corr = jets[self.corr_branch]
-        mass = jets[self.mass_branch]
-        raw_factor = jets[self.raw_factor_branch]
+        corr = jets[self.corr_col]
+        mass = jets[self.mass_col]
+        raw_factor = jets[self.raw_factor_col]
 
         reg_mass = corr * mass * (1.0 - raw_factor)
-        columns[self.output_col] = reg_mass
+        columns[self.input_col + Column("massRegressed")] = reg_mass
 
         return columns, []
 
@@ -69,19 +64,17 @@ class RegressedMass(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
+        return [self.input_col + Column("massRegressed")]
 
 
 @define
-class THVVMaker(AnalyzerModule):
+class T_HVV(AnalyzerModule):
     """
     Computes GlobalParT-3 H->VV discriminant score:
     T_HVV = (P_HVV4q + P_HVV3q) / (P_QCD + P_Top + P_HVV4q + P_HVV3q)
     """
 
     input_col: Column
-    output_col: Column
 
     def run(self, columns, params):
         fatjets = columns[self.input_col]
@@ -100,10 +93,8 @@ class THVVMaker(AnalyzerModule):
 
         thvv = ak.where(den > 0, num / den, 0.0)
 
-        fatjets["globalParT3_Top"] = p_top
-        fatjets["THVV"] = thvv
-
-        columns[self.output_col] = fatjets
+        columns[self.input_col + Column("globalParT3_Top")] = p_top
+        columns[self.input_col + Column("T_HVV")] = thvv
 
         return columns, []
 
@@ -111,12 +102,10 @@ class THVVMaker(AnalyzerModule):
         return [self.input_col]
 
     def outputs(self, metadata):
-        return [self.output_col]
-
-
-
-
-
+        return [
+            self.input_col + Column("T_HVV"),
+            self.input_col + Column("globalParT3_Top"),
+        ]
 
 
 @define
@@ -184,3 +173,62 @@ class HHKinematicVarsMaker(AnalyzerModule):
     def outputs(self, metadata):
         return [self.output_col]
 
+
+@define
+class AddJetIdxField(AnalyzerModule):
+    """
+    Adds a new field to the input jet collection that contains the index of each jet in the original collection.
+    This is useful for linking jets to other collections (e.g., PFCandidates) after selections have been applied:
+
+    jet_col: The input jet collection to which the index field (jetIdx) will be added.
+    """
+
+    jet_col: Column
+
+    def run(self, columns, params):
+        jets = columns[self.jet_col]
+        jet_idx = ak.local_index(jets)
+        columns[self.jet_col + Column("jetIdx")] = jet_idx
+        return columns, []
+
+    def inputs(self, metadata):
+        return [self.jet_col]
+
+    def outputs(self, metadata):
+        return [self.jet_col + Column("jetIdx")]
+
+
+@define
+class FatJetPFCandidateSelector(AnalyzerModule):
+    """
+    Selects PFCandidates associated with the selected fat jets and creates a
+    new collection of PFCandidates that are linked to the selected fat jets:
+
+    fatjet_col: The input fat jet collection.
+    link_col: The input collection that links fat jets to PFCandidates (e.g., FatJetPFCand).
+    pfcand_col: The input PFCandidate collection.
+    output_col: The output collection of PFCandidates associated with the selected fat jets.
+    """
+
+    fatjet_col: Column
+    link_col: Column
+    pfcand_col: Column
+    output_col: Column
+
+    def run(self, columns, params):
+        fat_jets = columns[self.fatjet_col]
+        pf_candidates = columns[self.pfcand_col]
+
+        links = columns[self.link_col]
+        mine = links[
+            links.jetIdx == fat_jets.jetIdx
+        ]  # the (jetIdx, pfCandIdx) rows of this jet
+        pf = pf_candidates[mine.pfCandIdx]
+        columns[self.output_col] = pf
+        return columns, []
+
+    def inputs(self, metadata):
+        return [self.fatjet_col, self.pfcand_col, self.link_col]
+
+    def outputs(self, metadata):
+        return [self.output_col]

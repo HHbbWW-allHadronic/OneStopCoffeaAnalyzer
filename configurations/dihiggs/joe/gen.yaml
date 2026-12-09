@@ -189,6 +189,6 @@ analyzer:
 location_priorities: [".*(T0|T1|T2).*","eos"]
 
 event_collections:
-  - dataset: 'ggHH2b2V6q_2024*'
+  - dataset: 'ggHH2b2V6q_2024'
     pipelines: 
       - withHLT_NoSelection

@@ -332,16 +332,16 @@ Postprocessing:
       no_stack: True
       scale: log
       structure:
-        select: {dataset_name: "ggHH2b2V6q*", name: "re:^(?!.*selection$|all_triggers$|.*2d).*", pipeline: "*ObjDef1"}
+        select: {dataset_name: "ggHH2b2V6q*", name: "re:^(?!.*selection$|all_triggers$|.*2d).*", pipeline: "*Reg1"}
         group: {era.name: "*", name: "*"}
         subgroups:
           denominator:
-            select: {pipeline: noHLT_ObjDef1}
+            select: {pipeline: noHLT_Reg1}
             transforms:
               - name: FormatTitle
                 title_format: "{pipeline}"
           numerator:
-            select: {pipeline: withHLT_ObjDef1}
+            select: {pipeline: withHLT_Reg1}
             transforms:
               - name: FormatTitle
                 title_format: "{pipeline}"
@@ -350,7 +350,7 @@ Postprocessing:
             select_axes_values: {"variation": "central"}
           - name: SliceAxes
             slices: {0: [0,1200]}
-      output_name: "plots/{era.name}/withHLT_ObjDef1/trigger_eff_{name}.png"
+      output_name: "plots/{era.name}/withHLT_Reg1/trigger_eff_{name}.png"
 
 
     - name: CutflowTable

@@ -3,128 +3,130 @@
 {%- macro signalmc_pipelines() %}
       - withHLT_NoSelection
       - NoSelection
-      - withHLT_ObjDef1
-      - noHLT_ObjDef1
-      - withHLT_ObjDef3
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - withHLT_ObjDef7
-      - withHLT_ObjDef8
-      - withHLT_ObjDef9
-      - withHLT_ObjDef10
+      - withHLT_Reg1
+      - noHLT_Reg1
+      - withHLT_Reg3
+      - withHLT_Reg5
+      - withHLT_Reg6
+      - withHLT_Reg7
+      - withHLT_Reg8
+      - withHLT_Reg9
+      - withHLT_Reg10
       - SignalOnly
 {%- endmacro %}
 
 {%- macro mc_pipelines() %}
       - withHLT_NoSelection
       - NoSelection
-      - withHLT_ObjDef1
-      - noHLT_ObjDef1
-      - withHLT_ObjDef3
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - withHLT_ObjDef7
-      - withHLT_ObjDef8
-      - withHLT_ObjDef9
-      - withHLT_ObjDef10
+      - withHLT_Reg1
+      - noHLT_Reg1
+      - withHLT_Reg3
+      - withHLT_Reg5
+      - withHLT_Reg6
+      - withHLT_Reg7
+      - withHLT_Reg8
+      - withHLT_Reg9
+      - withHLT_Reg10
 {%- endmacro %}
 
 {%- macro data_pipelines() %}
       - withHLT_NoSelection
-      - withHLT_ObjDef1
-      - withHLT_ObjDef3
-      - withHLT_ObjDef5
-      - withHLT_ObjDef6
-      - withHLT_ObjDef7
-      - withHLT_ObjDef8
-      - withHLT_ObjDef9
-      - withHLT_ObjDef10
+      - withHLT_Reg1
+      - withHLT_Reg3
+      - withHLT_Reg5
+      - withHLT_Reg6
+      - withHLT_Reg7
+      - withHLT_Reg8
+      - withHLT_Reg9
+      - withHLT_Reg10
 {%- endmacro %}
 
 # ------------------------------------------------------------------ #
 # Common: objects/combinations present in every region
+# highJet: pT > 25 GeV jets. goodJet: pT > 15 GeV jets.
+# Collection-level only, so no multiplicity assumption.
 # ------------------------------------------------------------------ #
 common_histograms: &common_histograms
   - module_name: FourVecHistograms
-    input_col: goodJet
-    hist_name: Jet
+    input_col: highJet
+    hist_name: highJet
     mass_axis:
-      name: "Jet $m$"
+      name: "highJet $m$"
       start: 0
       stop: 500
       bins: 50
       unit: "GeV"
 
   - module_name: SimpleHistogram
-    hist_name: JetHT
-    input_cols: [HT]
+    hist_name: highJetHT
+    input_cols: [HT_high]
     axes:
-      - name: HT
+      - name: highJetHT
         start: 0
         stop: 3000
         bins: 60
         unit: GeV
 
   - module_name: SimpleHistogram
-    hist_name: JetN
-    input_cols: [NJet]
+    hist_name: highJetN
+    input_cols: [NJet_high]
     axes:
-      - name: "$N_{jets}$"
+      - name: "$N_{highJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: SimpleHistogram
-    hist_name: Jet_QvG
-    input_cols: [goodJet.btagPNetQvG]
+    hist_name: highJet_QvG
+    input_cols: [highJet.btagPNetQvG]
     axes:
-      - name: "Jet PNetQvG Score"
+      - name: "highJet PNetQvG Score"
         start: 0
         stop: 1
         bins: 20
 
   - module_name: SimpleHistogram
-    hist_name: Jetbtag
-    input_cols: [goodJet.btagUParTAK4B]
+    hist_name: highJetbtag
+    input_cols: [highJet.btagUParTAK4B]
     axes:
-      - name: "Jet UParTB Score"
+      - name: "highJet UParTB Score"
         start: 0
         stop: 1
         bins: 20
 
   - module_name: FourVecHistograms
-    input_col: MedB
-    hist_name: MedB
+    input_col: MedB_high
+    hist_name: highJet_MedB
 
   - module_name: SimpleHistogram
-    hist_name: MedBN
-    input_cols: [NMedB]
+    hist_name: highJet_MedBN
+    input_cols: [NMedB_high]
     axes:
-      - name: "$N_{b}$"
+      - name: "$N_{b,highJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: FourVecHistograms
-    input_col: nontop2b_med
-    hist_name: nontop2b_med
+    input_col: nontop2b_med_high
+    hist_name: highJet_nontop2b_med
 
   - module_name: FourVecHistograms
-    input_col: TightB
-    hist_name: TightB
+    input_col: TightB_high
+    hist_name: highJet_TightB
 
   - module_name: SimpleHistogram
-    hist_name: TightBN
-    input_cols: [NTightB]
+    hist_name: highJet_TightBN
+    input_cols: [NTightB_high]
     axes:
-      - name: "$N_{b}$"
+      - name: "$N_{b,highJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: FourVecHistograms
-    input_col: nontop2b_tight
-    hist_name: nontop2b_tight
+    input_col: nontop2b_tight_high
+    hist_name: highJet_nontop2b_tight
 
   - module_name: SimpleHistogram
     hist_name: dijet_threejet_m2d
@@ -319,17 +321,17 @@ common_histograms: &common_histograms
         unit: GeV
 
   - module_name: FourVecHistograms
-    input_col: goodQvGJet
-    hist_name: QvGJet
+    input_col: highQvGJet
+    hist_name: highQvGJet
     mass_axis:
-      name: "QvGJet $m$"
+      name: "highQvGJet $m$"
       start: 0
       stop: 500
       bins: 50
       unit: "GeV"
 
   - module_name: SimpleHistogram
-    hist_name: QvGJetHT
+    hist_name: highQvGJetHT
     input_cols: [QvGHT]
     axes:
       - name: QvGHT
@@ -339,121 +341,119 @@ common_histograms: &common_histograms
         unit: GeV
 
   - module_name: SimpleHistogram
-    hist_name: QvGJetN
+    hist_name: highQvGJetN
     input_cols: [NQvGJet]
     axes:
-      - name: "QvGJet Multiplicity"
+      - name: "highQvGJet Multiplicity"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: SimpleHistogram
-    hist_name: QvGJet_QvG
-    input_cols: [goodQvGJet.btagPNetQvG]
+    hist_name: highQvGJet_QvG
+    input_cols: [highQvGJet.btagPNetQvG]
     axes:
-      - name: "QvGJet PNetQvG Score"
+      - name: "highQvGJet PNetQvG Score"
         start: 0
         stop: 1
         bins: 20
 
   - module_name: SimpleHistogram
-    hist_name: QvGJetbtag
-    input_cols: [goodQvGJet.btagUParTAK4B]
+    hist_name: highQvGJetbtag
+    input_cols: [highQvGJet.btagUParTAK4B]
     axes:
-      - name: "QvGJet UParTB Score"
+      - name: "highQvGJet UParTB Score"
         start: 0
         stop: 1
         bins: 20
 
-# ------------------------------------------------------------------ #
-# lowJet: collection-level only, so no multiplicity assumption
-# ------------------------------------------------------------------ #
-lowjet_histograms: &lowjet_histograms
   - module_name: FourVecHistograms
-    input_col: lowJet
-    hist_name: lowJet
+    input_col: goodJet
+    hist_name: goodJet
     mass_axis:
-      name: "lowJet $m$"
+      name: "goodJet $m$"
       start: 0
       stop: 500
       bins: 50
       unit: "GeV"
 
   - module_name: SimpleHistogram
-    hist_name: lowJetHT
-    input_cols: [lowJetHT]
+    hist_name: goodJetHT
+    input_cols: [goodJetHT]
     axes:
-      - name: lowJetHT
+      - name: goodJetHT
         start: 0
         stop: 3000
         bins: 60
         unit: GeV
 
   - module_name: SimpleHistogram
-    hist_name: lowJetN
-    input_cols: [NlowJet]
+    hist_name: goodJetN
+    input_cols: [NgoodJet]
     axes:
-      - name: "$N_{lowJet}$"
+      - name: "$N_{goodJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: SimpleHistogram
-    hist_name: lowJet_QvG
-    input_cols: [lowJet.btagPNetQvG]
+    hist_name: goodJet_QvG
+    input_cols: [goodJet.btagPNetQvG]
     axes:
-      - name: "lowJet PNetQvG Score"
+      - name: "goodJet PNetQvG Score"
         start: 0
         stop: 1
         bins: 20
 
   - module_name: SimpleHistogram
-    hist_name: lowJetbtag
-    input_cols: [lowJet.btagUParTAK4B]
+    hist_name: goodJetbtag
+    input_cols: [goodJet.btagUParTAK4B]
     axes:
-      - name: "lowJet UParTB Score"
+      - name: "goodJet UParTB Score"
         start: 0
         stop: 1
         bins: 20
 
   - module_name: FourVecHistograms
-    input_col: MedB_low
-    hist_name: lowJet_MedB
+    input_col: MedB
+    hist_name: goodJet_MedB
 
   - module_name: SimpleHistogram
-    hist_name: lowJet_MedBN
-    input_cols: [NMedB_low]
+    hist_name: goodJet_MedBN
+    input_cols: [NMedB]
     axes:
-      - name: "$N_{b,lowJet}$"
+      - name: "$N_{b,goodJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: FourVecHistograms
-    input_col: nontop2b_med_low
-    hist_name: lowJet_nontop2b_med
+    input_col: nontop2b_med
+    hist_name: goodJet_nontop2b_med
 
   - module_name: FourVecHistograms
-    input_col: TightB_low
-    hist_name: lowJet_TightB
+    input_col: TightB
+    hist_name: goodJet_TightB
 
   - module_name: SimpleHistogram
-    hist_name: lowJet_TightBN
-    input_cols: [NTightB_low]
+    hist_name: goodJet_TightBN
+    input_cols: [NTightB]
     axes:
-      - name: "$N_{b,lowJet}$"
+      - name: "$N_{b,goodJet}$"
         start: -0.5
         stop: 13.5
         bins: 14
 
   - module_name: FourVecHistograms
-    input_col: nontop2b_tight_low
-    hist_name: lowJet_nontop2b_tight
+    input_col: nontop2b_tight
+    hist_name: goodJet_nontop2b_tight
 
 # ------------------------------------------------------------------ #
-# Six goodJets guaranteed
+# nontop2b four-jet sums: need >= 4 non-b jets left after removing the
+# top two b-jets, i.e. a six-jet (2b + 4) region. Not valid for the
+# exactly-five-jet regions (Reg5/Reg6), where it would always be NaN.
 # ------------------------------------------------------------------ #
-sixjet_plots: &sixjet_plots
+nontop2b_fourjet_plots: &nontop2b_fourjet_plots
   - module_name: SimpleHistogram
     hist_name: dijet_fourjet_m2d
     input_cols:
@@ -480,31 +480,6 @@ sixjet_plots: &sixjet_plots
       stop: 500
       bins: 20
       unit: "GeV"
-
-  - module_name: TopVecHistograms
-    prefix: "Jet"
-    input_col: goodJet
-    max_idx: 6
-
-  - module_name: JetVarRankHistograms
-    hist_name: Jet_btag_
-    input_col: goodJet.btagUParTAK4B
-    axis:
-      name: "Jet UParTB$_{idx}$"
-      start: 0
-      stop: 1
-      bins: 20
-    max_idx: 6
-
-  - module_name: JetVarRankHistograms
-    hist_name: Jet_qvg_
-    input_col: goodJet.btagPNetQvG
-    axis:
-      name: "Jet PNet QvG$_{idx}$"
-      start: 0
-      stop: 1
-      bins: 20
-    max_idx: 6
 
   - module_name: SimpleHistogram
     hist_name: dijet_qvg_fourjet_m2d
@@ -533,60 +508,119 @@ sixjet_plots: &sixjet_plots
       bins: 20
       unit: "GeV"
 
-sixqvgjet_plots: &sixjet_qvg_plots
+# ------------------------------------------------------------------ #
+# Per-rank jet plots. Only use these where that many jets of the
+# collection are guaranteed, otherwise higher ranks only fill the
+# subset of events that happen to have them.
+# ------------------------------------------------------------------ #
+
+# Six highJets guaranteed (Reg1/3/7/8)
+highjet_rank6_plots: &highjet_rank6_plots
   - module_name: TopVecHistograms
-    prefix: "QvGJet"
-    input_col: goodQvGJet
+    prefix: "highJet"
+    input_col: highJet
     max_idx: 6
 
   - module_name: JetVarRankHistograms
-    hist_name: QvGJet_btag_
-    input_col: goodQvGJet.btagUParTAK4B
+    hist_name: highJet_btag_
+    input_col: highJet.btagUParTAK4B
     axis:
-      name: "QvGJet UParTB$_{idx}$"
+      name: "highJet UParTB$_{idx}$"
       start: 0
       stop: 1
       bins: 20
     max_idx: 6
 
   - module_name: JetVarRankHistograms
-    hist_name: QvGJet_qvg_
-    input_col: goodQvGJet.btagPNetQvG
+    hist_name: highJet_qvg_
+    input_col: highJet.btagPNetQvG
     axis:
-      name: "QvGJet PNet QvG$_{idx}$"
+      name: "highJet PNet QvG$_{idx}$"
       start: 0
       stop: 1
       bins: 20
     max_idx: 6
 
-# ------------------------------------------------------------------ #
-# Five goodJets guaranteed
-# ------------------------------------------------------------------ #
-fivejet_plots: &fivejet_plots
+# Six highQvGJets guaranteed (Reg7/8)
+highqvgjet_rank6_plots: &highqvgjet_rank6_plots
   - module_name: TopVecHistograms
-    prefix: "Jet"
-    input_col: goodJet
+    prefix: "highQvGJet"
+    input_col: highQvGJet
+    max_idx: 6
+
+  - module_name: JetVarRankHistograms
+    hist_name: highQvGJet_btag_
+    input_col: highQvGJet.btagUParTAK4B
+    axis:
+      name: "highQvGJet UParTB$_{idx}$"
+      start: 0
+      stop: 1
+      bins: 20
+    max_idx: 6
+
+  - module_name: JetVarRankHistograms
+    hist_name: highQvGJet_qvg_
+    input_col: highQvGJet.btagPNetQvG
+    axis:
+      name: "highQvGJet PNet QvG$_{idx}$"
+      start: 0
+      stop: 1
+      bins: 20
+    max_idx: 6
+
+# Five highJets guaranteed (Reg5/6)
+highjet_rank5_plots: &highjet_rank5_plots
+  - module_name: TopVecHistograms
+    prefix: "highJet"
+    input_col: highJet
     max_idx: 5
 
   - module_name: JetVarRankHistograms
-    hist_name: Jet_btag_
+    hist_name: highJet_btag_
+    input_col: highJet.btagUParTAK4B
+    axis:
+      name: "highJet UParTB$_{idx}$"
+      start: 0
+      stop: 1
+      bins: 20
+    max_idx: 5
+
+  - module_name: JetVarRankHistograms
+    hist_name: highJet_qvg_
+    input_col: highJet.btagPNetQvG
+    axis:
+      name: "highJet PNet QvG$_{idx}$"
+      start: 0
+      stop: 1
+      bins: 20
+    max_idx: 5
+
+# Six goodJets guaranteed (Reg9/10; these only guarantee >= 4 highJets)
+goodjet_rank6_plots: &goodjet_rank6_plots
+  - module_name: TopVecHistograms
+    prefix: "goodJet"
+    input_col: goodJet
+    max_idx: 6
+
+  - module_name: JetVarRankHistograms
+    hist_name: goodJet_btag_
     input_col: goodJet.btagUParTAK4B
     axis:
-      name: "Jet UParTB$_{idx}$"
+      name: "goodJet UParTB$_{idx}$"
       start: 0
       stop: 1
       bins: 20
-    max_idx: 5
+    max_idx: 6
 
   - module_name: JetVarRankHistograms
-    hist_name: Jet_qvg_
+    hist_name: goodJet_qvg_
     input_col: goodJet.btagPNetQvG
     axis:
-      name: "Jet PNet QvG$_{idx}$"
+      name: "goodJet PNet QvG$_{idx}$"
       start: 0
       stop: 1
       bins: 20
-    max_idx: 5
+    max_idx: 6
 
 
 {{ core.objects() }}
@@ -599,70 +633,68 @@ analyzer:
   withHLT_NoSelection:
     - *withHLT_NoSelection
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *highjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
   NoSelection:
     - *NoSelection
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *highjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef1:
-    - *withHLT_ObjDef1
+  withHLT_Reg1:
+    - *withHLT_Reg1
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *highjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  noHLT_ObjDef1:
-    - *noHLT_ObjDef1
+  noHLT_Reg1:
+    - *noHLT_Reg1
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *highjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef3:
-    - *withHLT_ObjDef3
+  withHLT_Reg3:
+    - *withHLT_Reg3
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *highjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef5:
-    - *withHLT_ObjDef5
+  withHLT_Reg5:
+    - *withHLT_Reg5
     - *common_histograms
-    - *lowjet_histograms
-    - *fivejet_plots
+    - *highjet_rank5_plots
 
-  withHLT_ObjDef6:
-    - *withHLT_ObjDef6
+  withHLT_Reg6:
+    - *withHLT_Reg6
     - *common_histograms
-    - *lowjet_histograms
-    - *fivejet_plots
+    - *highjet_rank5_plots
 
-  withHLT_ObjDef7:
-    - *withHLT_ObjDef7
+  withHLT_Reg7:
+    - *withHLT_Reg7
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
-    - *sixjet_qvg_plots
+    - *highjet_rank6_plots
+    - *highqvgjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef8:
-    - *withHLT_ObjDef8
+  withHLT_Reg8:
+    - *withHLT_Reg8
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
-    - *sixjet_qvg_plots
+    - *highjet_rank6_plots
+    - *highqvgjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef9:
-    - *withHLT_ObjDef9
+  withHLT_Reg9:
+    - *withHLT_Reg9
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *goodjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
-  withHLT_ObjDef10:
-    - *withHLT_ObjDef10
+  withHLT_Reg10:
+    - *withHLT_Reg10
     - *common_histograms
-    - *lowjet_histograms
-    - *sixjet_plots
+    - *goodjet_rank6_plots
+    - *nontop2b_fourjet_plots
 
   SignalOnly:
     - module_name: SelectAllTriggers
@@ -671,7 +703,7 @@ analyzer:
 location_priorities: [".*(T0|T1|T2).*","eos"]
 
 event_collections:
-  - dataset: 'ggHH2b2V6q_2024*'
+  - dataset: 'ggHH2b2V6q_2024'
     pipelines:
     {{ signalmc_pipelines() }}
   - dataset: 'data_HHParking_2024*'

@@ -25,7 +25,7 @@ common_objects: &common_objects
     id_working_point: "tightId"
     min_pt: 15
     max_abs_eta: 2.4
-    iso_working_pt: "tight"
+    iso_working_point: "tight"
 
   - module_name: HMuonMaker
     input_col: Muon
@@ -33,11 +33,10 @@ common_objects: &common_objects
     id_working_point: "looseId"
     min_pt: 5
     max_abs_eta: 2.4
-    iso_working_pt: "loose"
+    iso_working_point: "loose"
  
   - module_name: JetID
     input_col: Jet
-    output_col: Jet.jetId
 
   - module_name: HJetFilter
     input_col: Jet
@@ -107,7 +106,7 @@ common_objs_NO_JETID: &common_objs_NO_JETID
     id_working_point: "tightId"
     min_pt: 15
     max_abs_eta: 2.4
-    iso_working_pt: "tight"
+    iso_working_point: "tight"
 
   - module_name: HMuonMaker
     input_col: Muon
@@ -115,7 +114,7 @@ common_objs_NO_JETID: &common_objs_NO_JETID
     id_working_point: "looseId"
     min_pt: 5
     max_abs_eta: 2.4
-    iso_working_pt: "loose"
+    iso_working_point: "loose"
 
   - module_name: HJetFilter
     input_col: Jet

@@ -1,9 +1,9 @@
 {% import 'core.yaml' as core %}
 
 {%- macro all_pipelines() %}
-      - withHLT_ObjDef9_Matched
-      - withHLT_ObjDef9
-      - noHLT_ObjDef9
+      - withHLT_Reg9_Matched
+      - withHLT_Reg9
+      - noHLT_Reg9
       - withHLT_NoSelection
       - NoSelection
       - FullSample
@@ -40,10 +40,10 @@ HT_stuff: &HT_stuff
         bins: 40
         unit: "GeV"
   - module_name: SimpleHistogram
-    hist_name: HT
-    input_cols: [HT]
+    hist_name: highJetHT
+    input_cols: [HT_high]
     axes:
-        - name: "$H_{T}$"
+        - name: "highJet $H_{T}$"
           start: 0
           stop: 1600
           bins: 40
@@ -58,24 +58,24 @@ HT_stuff: &HT_stuff
           bins: 40
           unit: "GeV"
   - module_name: SimpleHistogram
-    hist_name: lowJetHT
-    input_cols: [lowJetHT]
+    hist_name: goodJetHT
+    input_cols: [goodJetHT]
     axes:
-        - name: "lowJet $H_{T}$"
+        - name: "goodJet $H_{T}$"
           start: 0
           stop: 1600
           bins: 40
           unit: "GeV"
   - module_name: SimpleHistogram
-    hist_name: GenJetHT_vs_HT_2d
-    input_cols: [GenJetHT, HT]
+    hist_name: GenJetHT_vs_highJetHT_2d
+    input_cols: [GenJetHT, HT_high]
     axes:
       - name: "GenJet $H_{T}$"
         start: 0
         stop: 1600
         bins: 40
         unit: "GeV"
-      - name: "$H_{T}$"
+      - name: "highJet $H_{T}$"
         start: 0
         stop: 1600
         bins: 40
@@ -95,15 +95,15 @@ HT_stuff: &HT_stuff
         bins: 40
         unit: "GeV"
   - module_name: SimpleHistogram
-    hist_name: GenJetHT_vs_lowJetHT_2d
-    input_cols: [GenJetHT, lowJetHT]
+    hist_name: GenJetHT_vs_goodJetHT_2d
+    input_cols: [GenJetHT, goodJetHT]
     axes:
       - name: "GenJet $H_{T}$"
         start: 0
         stop: 1600
         bins: 40
         unit: "GeV"
-      - name: "lowJet $H_{T}$"
+      - name: "goodJet $H_{T}$"
         start: 0
         stop: 1600
         bins: 40
@@ -189,7 +189,7 @@ HT_stuff: &HT_stuff
 
 spanet_selection: &spanet_selection
   - module_name: SPANetGenMatch
-    jet_col: lowJet
+    jet_col: goodJet
     genpart_col: GenPart          
     genjet_col: GenJet            
     output_prefix: SPANet
@@ -218,22 +218,22 @@ analyzer:
     - *withHLT_NoSelection
     - *HT_stuff
 
-  noHLT_ObjDef9:
-    - *noHLT_ObjDef9
+  noHLT_Reg9:
+    - *noHLT_Reg9
     - *HT_stuff
 
-  withHLT_ObjDef9:
-    - *withHLT_ObjDef9
+  withHLT_Reg9:
+    - *withHLT_Reg9
     - *HT_stuff
   
-  withHLT_ObjDef9_Matched:
-    - *withHLT_ObjDef9
+  withHLT_Reg9_Matched:
+    - *withHLT_Reg9
     - *spanet_selection
     - *HT_stuff
 
 location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*","eos"]
 
 event_collections:
-  - dataset: 'ggHH2b2V6q_training_2024*'
+  - dataset: 'ggHH2b2V6q_training_2024'
     pipelines: 
     {{ all_pipelines() }}

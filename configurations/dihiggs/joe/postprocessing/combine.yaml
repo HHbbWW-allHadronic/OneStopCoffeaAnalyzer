@@ -39,7 +39,7 @@ Postprocessing:
       inputs: 
         - "*/*/*/dijet_fourjet_m2d"
       structure:
-        group: {pipeline: "re:^(?!.*(?:ObjDef5|ObjDef6)).*", era.name: "*"}
+        group: {pipeline: "re:^(?!.*(?:Reg5|Reg6)).*", era.name: "*"}
         subgroups: 
           signal: {select: {dataset_name: "re:^ggHH2b2V6q.*"}} 
           observation: {select: {dataset_name: "re:^$"}} #{select: {dataset_name: "re:^data.*"}}
@@ -75,7 +75,7 @@ Postprocessing:
       inputs: 
         - "*/*/*/dijet_qvg_fourjet_m2d"
       structure:
-        group: {pipeline: "re:^(?!.*(?:ObjDef5|ObjDef6)).*", era.name: "*"}
+        group: {pipeline: "re:^(?!.*(?:Reg5|Reg6)).*", era.name: "*"}
         subgroups: 
           signal: {select: {dataset_name: "re:^ggHH2b2V6q.*"}} 
           observation: {select: {dataset_name: "re:^$"}} #{select: {dataset_name: "re:^data.*"}}
@@ -93,7 +93,7 @@ Postprocessing:
       inputs: 
         - "*/*/*/spanet_m2d"
       structure:
-        group: {pipeline: "re:^(?!.*(?:ObjDef5|ObjDef6)).*", era.name: "*"}
+        group: {pipeline: "re:^(?!.*(?:Reg5|Reg6)).*", era.name: "*"}
         subgroups: 
           signal: {select: {dataset_name: "re:^ggHH2b2V6q.*"}} 
           observation: {select: {dataset_name: "re:^$"}} #{select: {dataset_name: "re:^data.*"}}

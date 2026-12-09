@@ -1,13 +1,13 @@
 # ROOT skim merge configuration (scripts/merge_root.py)
 # Relative local paths are resolved relative to this file.
 
-source_dir: "root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw_root/withHLT_ObjDef9"
+source_dir: "root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw_root/withHLT_Reg9"
 # Group area (lpcsusystealth)
-output_dir: "root://cmseos.fnal.gov//store/user/lpcsusystealth/HHDef9Skim/2024"
+output_dir: "root://cmseos.fnal.gov//store/user/lpcsusystealth/HHReg9Skim/2024"
 meta_subdir: "_meta"      # summary, manifest and yamls are copied here as provenance
 
 # Local scratch for merged files before xrdcp, plus inspect cache, manifest, logs
-staging_dir: "./merge_staging/withHLT_ObjDef9"
+staging_dir: "./merge_staging/withHLT_Reg9"
 
 # ROOT is needed only for haddnano; black-env has none, so use an LCG view from cvmfs
 root_setup: "/cvmfs/sft.cern.ch/lcg/views/LCG_107/x86_64-el9-gcc13-opt/setup.sh"
@@ -31,8 +31,10 @@ merge_workers: 6          # each holds one ≈target_size_mb file in staging_dir
 dataset_yamls:
   - "../analyzer_resources/datasets/2024/*.yaml"
 
-# Outputs: one yaml per original yaml (same filename), containing only skimmed
-# samples, with x_sec = x_sec_eff, n_events = N_pass, das_path -> merged files
-dataset_suffix: ""
-output_yaml_dir: "./merge_staging/withHLT_ObjDef9/datasets"
-summary: "./merge_staging/withHLT_ObjDef9/merge_summary.csv"
+# Outputs: one yaml per original yaml, containing only skimmed samples, with
+# x_sec = x_sec_eff, n_events = N_pass, das_path -> merged files. dataset_infix
+# goes into dataset names and filenames before the era where present:
+# qcd_inclusive_2024 -> qcd_inclusive_reg9skim_2024, ggHHbbVV_training.yaml -> ggHHbbVV_training_reg9skim.yaml
+dataset_infix: "_reg9skim"
+output_yaml_dir: "./merge_staging/withHLT_Reg9/datasets"
+summary: "./merge_staging/withHLT_Reg9/merge_summary.csv"
