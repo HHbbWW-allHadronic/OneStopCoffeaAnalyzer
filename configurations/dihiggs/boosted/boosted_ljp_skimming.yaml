@@ -1,0 +1,28 @@
+{% import 'boosted_core.yaml' as core %}
+
+{{ core.objects() }}
+{{ core.regions() }}
+
+
+analyzer:
+  default_run_builder:
+    strategy_name: NoSystematics
+
+  HLT6_sel1:
+    - module_name: AddJetIdxField
+      jet_col: FatJet
+    - *HLT6_sel1
+    - module_name: FatJetPFCandidateSelector
+      fatjet_col: hvvFatJet
+      link_col: FatJetPFCand
+      pfcand_col: PFCand
+      output_col: hvvPFCand
+    - module_name: SaveEvents
+      prefix: root://cmseos.fnal.gov//store/user/jgehrke/skims/2024/raw_root/HLT6_sel1
+
+location_priorities: [".*FNAL.*", ".*US.*", ".*(DE|IT|CH|FR).*", ".*(T0|T1|T2).*","eos"]
+
+event_collections:
+  - dataset: 'ggHH2b2V6q_training_2024'
+    pipelines: 
+      - HLT6_sel1

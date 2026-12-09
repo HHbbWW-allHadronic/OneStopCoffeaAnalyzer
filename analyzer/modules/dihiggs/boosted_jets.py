@@ -172,3 +172,63 @@ class HHKinematicVarsMaker(AnalyzerModule):
 
     def outputs(self, metadata):
         return [self.output_col]
+
+
+@define
+class AddJetIdxField(AnalyzerModule):
+    """
+    Adds a new field to the input jet collection that contains the index of each jet in the original collection.
+    This is useful for linking jets to other collections (e.g., PFCandidates) after selections have been applied:
+
+    jet_col: The input jet collection to which the index field (jetIdx) will be added.
+    """
+
+    jet_col: Column
+
+    def run(self, columns, params):
+        jets = columns[self.jet_col]
+        jet_idx = ak.local_index(jets)
+        columns[self.jet_col + Column("jetIdx")] = jet_idx
+        return columns, []
+
+    def inputs(self, metadata):
+        return [self.jet_col]
+
+    def outputs(self, metadata):
+        return [self.jet_col + Column("jetIdx")]
+
+
+@define
+class FatJetPFCandidateSelector(AnalyzerModule):
+    """
+    Selects PFCandidates associated with the selected fat jets and creates a
+    new collection of PFCandidates that are linked to the selected fat jets:
+
+    fatjet_col: The input fat jet collection.
+    link_col: The input collection that links fat jets to PFCandidates (e.g., FatJetPFCand).
+    pfcand_col: The input PFCandidate collection.
+    output_col: The output collection of PFCandidates associated with the selected fat jets.
+    """
+
+    fatjet_col: Column
+    link_col: Column
+    pfcand_col: Column
+    output_col: Column
+
+    def run(self, columns, params):
+        fat_jets = columns[self.fatjet_col]
+        pf_candidates = columns[self.pfcand_col]
+
+        links = columns[self.link_col]
+        mine = links[
+            links.jetIdx == fat_jets.jetIdx
+        ]  # the (jetIdx, pfCandIdx) rows of this jet
+        pf = pf_candidates[mine.pfCandIdx]
+        columns[self.output_col] = pf
+        return columns, []
+
+    def inputs(self, metadata):
+        return [self.fatjet_col, self.pfcand_col, self.link_col]
+
+    def outputs(self, metadata):
+        return [self.output_col]
