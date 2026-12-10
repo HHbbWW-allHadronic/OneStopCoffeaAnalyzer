@@ -48,6 +48,7 @@ import fsspec
 import numpy as np
 import uproot
 import yaml
+from XRootD import client as xrd_client
 
 logger = logging.getLogger(__name__)
 
@@ -82,19 +83,32 @@ def xrd_listdir(xrd_dir: str) -> dict[str, int]:
     return {Path(e["name"]).name: e["size"] for e in entries if e.get("type") == "file"}
 
 
+def make_dir(target: str) -> None:
+    """Create a local or XRootD directory, including parents."""
+    if not is_remote(target):
+        Path(target).mkdir(parents=True, exist_ok=True)
+        return
+    parsed = urlparse(target)
+    fsspec.filesystem("root", hostid=parsed.netloc).makedirs(parsed.path, exist_ok=True)
+
+
 def copy_out(local: Path, target: str) -> None:
     """Copy a local file to a local or XRootD destination, creating parent dirs.
 
-    --posc makes EOS discard the file unless the copy completes, so a failed
+    posc makes EOS discard the file unless the copy completes, so a failed
     copy never leaves a partial output that a rerun would skip.
     """
+    make_dir(target.rsplit("/", 1)[0])
     if not is_remote(target):
-        Path(target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(local, target)
         return
-    parsed = urlparse(target)
-    subprocess.run(["xrdfs", parsed.netloc, "mkdir", "-p", str(Path(parsed.path).parent)], check=True)
-    subprocess.run(["xrdcp", "-f", "-s", "--posc", str(local), target], check=True)
+    process = xrd_client.CopyProcess()
+    process.add_job(str(local.resolve()), target, force=True, posc=True)
+    status = process.prepare()
+    if status.ok:
+        status, _ = process.run()
+    if not status.ok:
+        raise OSError(f"copy to {target}: {status.message}")
 
 
 # ---------------------------------------------------------------------------
@@ -408,6 +422,8 @@ def main() -> int:
         )
 
     orig_yamls, originals = load_original_yamls(cfg.get("dataset_yamls", []), base_dir)
+    if not args.dry_run:
+        make_dir(output_dir)  # listing a missing XRootD directory raises
     existing_out = {} if args.dry_run else xrd_listdir(output_dir)
 
     summary_rows = []
@@ -532,15 +548,11 @@ def main() -> int:
     # Copied before merging, so missing write access fails here, not per job
     meta_dir = join_url(output_dir, cfg.get("meta_subdir", "_meta"))
     try:
-        if is_remote(meta_dir):
-            parsed = urlparse(meta_dir)
-            subprocess.run(["xrdfs", parsed.netloc, "mkdir", "-p", parsed.path], check=True)
-        else:
-            Path(meta_dir).mkdir(parents=True, exist_ok=True)
+        make_dir(meta_dir)
         for p in meta_files:
             copy_out(p, join_url(meta_dir, p.name))
-    except (subprocess.CalledProcessError, OSError) as e:
-        logger.error("Could not write to %s (%s) — check write access to output_dir.", meta_dir, e)
+    except OSError as e:
+        logger.error("Could not write to %s: %s", meta_dir, e)
         return 1
     if meta_files:
         logger.info("Provenance → %s", meta_dir)
