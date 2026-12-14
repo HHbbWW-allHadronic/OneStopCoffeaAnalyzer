@@ -198,9 +198,6 @@ Postprocessing:
         - "*/*/*/nontop2b_qvg_threejet_mass"
         - "*/*/*/nontop2b_qvg_fourjet_mass"
         - "*/*/*/JetN"
-        - "*/*/*/HWW_SPANet_mass"
-        - "*/*/*/Hbb_SPANet_mass"
-        - "*/*/*/HW_SPANet_mass"
       ratio_type: "significance"
       show_den_unc: True
       scale: log
@@ -233,7 +230,6 @@ Postprocessing:
         - "*/*/*/dijet_threejet_m2d"
         - "*/*/*/dijet_qvg_fourjet_m2d"
         - "*/*/*/dijet_fourjet_m2d"
-        - "*/*/*/spanet_m2d"
       ratio_type: "significance"
       scale: linear
       plot_configuration:
@@ -262,6 +258,7 @@ Postprocessing:
         - "*/*/*/*"
       ratio_type: "poisson"
       show_den_unc: True
+      show_den_unc_ratio: True
       scale: log
       ratio_ylim: null
       ratio_hlines: [1]
