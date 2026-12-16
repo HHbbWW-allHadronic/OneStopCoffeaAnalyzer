@@ -74,6 +74,7 @@ class RatioPlot(BasePostprocessor):
     )
     no_stack: bool = False
     show_den_unc: bool = True
+    show_den_unc_ratio: bool = True
 
     def getRunFuncs(self, group, prefix=None):
         numerator = group["numerator"]
@@ -98,6 +99,7 @@ class RatioPlot(BasePostprocessor):
             no_stack=self.no_stack,
             show_den_unc=self.show_den_unc,
             plot_configuration=pc,
+            show_den_unc_ratio=self.show_den_unc_ratio,
         )
 
 
