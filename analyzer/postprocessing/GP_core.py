@@ -4,13 +4,14 @@ Pure numpy/scipy (no OSCA objects) so it can be unit-tested on its own.
 
 Model: bin contents y_i with variances v_i (weighted histogram, v_i = sum w^2) in the control-region
 bins are fit with
-    y(x) = linear(x) + f(x),   f ~ GP(0, sigma^2 exp(-(x-x')^2 / (2 ell^2))),   noise = v_i
+    y(x) = m(x) + f(x),   m = exp(a + b x) (default; 'linear' optional), f ~ GP(0, sigma^2 exp(-(x-x')^2 / (2 ell^2))),   noise = v_i
 (sigma, ell) maximise the log marginal likelihood. The posterior of y at the signal-region bins gives the
 predicted window yield and its uncertainty.
 
 Limits worth knowing:
-  * the linear mean is fit by weighted least squares and is NOT marginalised, so its own uncertainty is
-    not in the quoted error (the GP term partly covers it);
+  * the mean is fit by weighted least squares and is NOT marginalised, so its own uncertainty is not in the
+    posterior (mean_cov=True adds it); and (sigma, ell) are point estimates unless marginalize_hyper=True (when the
+    likelihood is flat in sigma the best sigma sits on its lower bound and the posterior error collapses);
   * an RBF kernel gives a smooth interpolation: a localised bump inside the window that the sidebands do
     not show cannot be predicted. That is the sculpting failure mode, and the closure test exposes it;
   * control-bin variances are smoothed by default (smooth_variance) to avoid the low bias of a fit whose noise
@@ -72,16 +73,31 @@ def _exp_mean(x, y, v):
         return None
     b0, a0 = np.polyfit(x[ok] - xm, np.log(y[ok]), 1)
     res = least_squares(lambda p: (y - np.exp(p[0] + p[1] * (x - xm))) / np.sqrt(v), [a0, b0])
-    return lambda xx: np.exp(res.x[0] + res.x[1] * (np.asarray(xx, float) - xm))
+    fn = lambda xx: np.exp(res.x[0] + res.x[1] * (np.asarray(xx, float) - xm))
+    fn.params, fn.xm = res.x, xm
+    try:                                    # covariance of (a, b): residuals are already divided by sigma, so cov = (J^T J)^-1
+        fn.cov = np.linalg.inv(res.jac.T @ res.jac)
+    except np.linalg.LinAlgError:
+        fn.cov = None
+    return fn
 
 
 def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, seed=0, smooth_var=True, mean="exp",
-               x_eval=None):
+               x_eval=None, mean_cov=False, marginalize_hyper=False, sigma_bounds=(1e-3, 10.0), n_grid=(36, 14)):
     """Fit the GP to the control bins; return dict with the posterior mean/cov at x_sr (in original units).
     smooth_var=True uses smooth_variance() for the control-bin noise (recommended for weighted MC).
     mean="exp" (default) uses an exponential m(x) = exp(a + b x) as the prior mean, "linear" a straight line;
     the GP then models what is left over. A falling spectrum is convex, so a straight line between two sidebands
-    overshoots inside the window."""
+    overshoots inside the window.
+
+    marginalize_hyper=False (default): the posterior is conditional on the single best (sigma, ell) (maximum of the log
+    marginal likelihood). True: the posterior is AVERAGED over a log-spaced grid of (sigma, ell) (n_grid points in each,
+    within sigma_bounds / ell_bounds), each point weighted by exp(-nll) with a log-uniform prior. The mean of the mixture is
+    the weighted mean; its covariance is the weighted mean of the covariances plus the weighted spread of the means. This is
+    still the GP posterior, but it includes the uncertainty of its own hyperparameters: when the likelihood is nearly flat
+    in sigma (the data do not need a GP term) the point estimate sits on the lower bound and the posterior error collapses
+    (0.2% on a toy whose true spread is 5%); the average does not. The (sigma, ell) returned stay the best-fit values;
+    sigma_eff / ell_eff are the weighted means."""
     x_cr, y_cr, var_cr, x_sr = (np.asarray(a, float) for a in (x_cr, y_cr, var_cr, x_sr))
     if smooth_var:
         var_cr = smooth_variance(x_cr, y_cr, var_cr)
@@ -116,7 +132,7 @@ def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, s
         return 0.5 * r @ a + np.log(np.diag(L)).sum()
 
     rng = np.random.default_rng(seed)
-    bounds = [(np.log(1e-3), np.log(10.0)), (np.log(ell_bounds[0]), np.log(ell_bounds[1]))]
+    bounds = [(np.log(sigma_bounds[0]), np.log(sigma_bounds[1])), (np.log(ell_bounds[0]), np.log(ell_bounds[1]))]
     best = None
     for _ in range(n_starts):
         t0 = [rng.uniform(*bounds[0]), rng.uniform(*bounds[1])]
@@ -131,7 +147,54 @@ def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, s
     Kinv_r = np.linalg.solve(K, r)
     post_mean = m_sr + Ks @ Kinv_r
     cov = Kss - Ks @ np.linalg.solve(K, Ks.T)
+    marg = None
+    if marginalize_hyper:
+        xe_ = None if x_eval is None else np.asarray(x_eval, float)
+        sg = np.exp(np.linspace(np.log(sigma_bounds[0]), np.log(sigma_bounds[1]), int(n_grid[0])))
+        lg = np.exp(np.linspace(np.log(ell_bounds[0]), np.log(ell_bounds[1]), int(n_grid[1])))
+        nl, mus, covs, cmu, csd2, sg_l, lg_l = [], [], [], [], [], [], []
+        if xe_ is not None:
+            m_ev_ = mfun(xe_) if mfun is not None else np.vstack([np.ones_like(xe_), xe_ - xm]).T @ coef
+        for s_ in sg:
+            for l_ in lg:
+                K_ = _rbf(x_cr, x_cr, s_, l_) + np.diag(v)
+                try:
+                    L_ = np.linalg.cholesky(K_ + 1e-10 * np.eye(len(K_)))
+                except np.linalg.LinAlgError:
+                    continue
+                a_ = np.linalg.solve(L_.T, np.linalg.solve(L_, r))
+                nl.append(0.5 * r @ a_ + np.log(np.diag(L_)).sum())
+                sg_l.append(s_); lg_l.append(l_)
+                Ks_ = _rbf(x_sr, x_cr, s_, l_)
+                mus.append(m_sr + Ks_ @ a_)
+                covs.append(_rbf(x_sr, x_sr, s_, l_) - Ks_ @ np.linalg.solve(K_, Ks_.T))
+                if xe_ is not None:
+                    Ke_ = _rbf(xe_, x_cr, s_, l_)
+                    cmu.append(m_ev_ + Ke_ @ a_)
+                    csd2.append(s_ ** 2 - np.einsum("ij,ji->i", Ke_, np.linalg.solve(K_, Ke_.T)))
+        nl = np.array(nl)
+        w = np.exp(-(nl - nl.min())); w /= w.sum()
+        mus, covs = np.array(mus), np.array(covs)
+        mbar = (w[:, None] * mus).sum(0)
+        dm = mus - mbar
+        post_mean = mbar
+        cov = (w[:, None, None] * covs).sum(0) + (w[:, None] * dm).T @ dm
+        marg = {"sigma_eff": float((w * np.array(sg_l)).sum()), "ell_eff": float((w * np.array(lg_l)).sum())}
+        if xe_ is not None:
+            cmu, csd2 = np.array(cmu), np.array(csd2)
+            cbar = (w[:, None] * cmu).sum(0)
+            marg["curve_mean"] = cbar
+            marg["curve_sd2"] = (w[:, None] * (np.clip(csd2, 0.0, None) + (cmu - cbar) ** 2)).sum(0)
+    if mean_cov and mfun is not None and getattr(mfun, "cov", None) is not None:
+        # uncertainty of the exponential mean's two parameters (a, b), propagated to the window bins. The GP posterior is
+        # conditional on the mean parameters and does not include it. Added to the GP covariance (small double count of the GP part, conservative).
+        a_, b_ = mfun.params
+        m_ = mfun(x_sr)
+        G = np.vstack([m_, m_ * (x_sr - mfun.xm)]).T          # d m / d (a, b)
+        cov = cov + G @ mfun.cov @ G.T
     res = {"mean": post_mean * scale, "cov": cov * scale ** 2, "sigma": sigma, "ell": ell, "mean_cr_fit": None}
+    if marg is not None:
+        res["sigma_eff"], res["ell_eff"] = marg["sigma_eff"], marg["ell_eff"]
     # goodness of fit of the GP to the control bins: chi2 = sum (y - fit)^2 / v with the same (smoothed) variances the
     # fit used; ndf = N - 2 (mean parameters) - tr(K_f K^-1), the effective number of parameters of the GP part
     Kf = _rbf(x_cr, x_cr, sigma, ell)
@@ -148,6 +211,8 @@ def gp_predict(x_cr, y_cr, var_cr, x_sr, ell_bounds=(15.0, 300.0), n_starts=8, s
         Ke = _rbf(xe, x_cr, sigma, ell)
         sd2 = sigma ** 2 - np.einsum("ij,ji->i", Ke, np.linalg.solve(K, Ke.T))
         res.update(curve_x=xe, curve_mean=(m_ev + Ke @ Kinv_r) * scale, curve_sd=np.sqrt(np.clip(sd2, 0.0, None)) * scale)
+        if marg is not None and "curve_mean" in marg:      # the fit curve and its band averaged over (sigma, ell) as well
+            res.update(curve_mean=marg["curve_mean"] * scale, curve_sd=np.sqrt(np.clip(marg["curve_sd2"], 0.0, None)) * scale)
     return res
 
 
@@ -324,9 +389,25 @@ def write_binned_datacard_multi(path, cats, extra_syst=None, comment="", tag="bk
             ntag = tag.replace("_mode", f"_{nm}_mode") if "_mode" in tag else f"{tag}{nm}_"
         else:
             ntag = tag
-        blocks.append(dict(c=c, mean=mean, sig=np.asarray(c["sig"], float), sig_var=np.asarray(c["sig_var"], float),
-                           n=n, bins=bins, off=off, ntag=ntag))
-        off += n
+        sig_ = np.asarray(c["sig"], float)
+        sigv_ = np.asarray(c["sig_var"], float)
+        # A bin with no expected events at all (background <= ~0 AND no signal) makes Combine's model pdf exactly 0
+        # ("top-level p.d.f not greater than zero", modelObs_s = 0) and the fit fails: such bins carry no information
+        # and are dropped. Bins with signal but a non-positive background get a tiny positive floor instead.
+        keep = (mean > 1e-9) | (sig_ > 0)
+        if not keep.all():
+            print(f"[write_binned_datacard_multi] category {nm or '-'}: dropped {int((~keep).sum())} of {n} bins "
+                  f"with zero expected signal and background")
+        if not keep.any():
+            print(f"[write_binned_datacard_multi] category {nm or '-'}: NO usable bins, category left out of the card")
+            continue
+        Vk = np.asarray(c["V"], float)
+        cc = dict(c)
+        cc["V"] = Vk[keep, :] if Vk.ndim == 2 and Vk.shape[0] == n else Vk
+        mean_k = np.where(mean[keep] > 1e-9, mean[keep], 1e-6)
+        blocks.append(dict(c=cc, mean=mean_k, sig=sig_[keep], sig_var=sigv_[keep],
+                           n=int(keep.sum()), bins=[b_ for b_, k_ in zip(bins, keep) if k_], off=off, ntag=ntag))
+        off += int(keep.sum())
     N = off
     names = [b_ for blk in blocks for b_ in blk["bins"]]
     sep = "-" * 80
@@ -543,11 +624,13 @@ OUT_SUBDIRS = {"png": "png", "csv": "csv", "json": "json", "card_txt": "datacard
                "root": "datacard/root"}
 
 
-def out_path(stem, kind, suffix=""):
-    """<folder of stem>/<subfolder for kind>/<name of stem><suffix>, creating the folder.
-    kind is one of png, csv, json, card_txt, card_json, root."""
+def out_path(stem, kind, suffix="", sub=None):
+    """<folder of stem>/<subfolder for kind>[/<sub>]/<name of stem><suffix>, creating the folder.
+    kind is one of png, csv, json, card_txt, card_json, root. sub: an optional folder below it (png/gpr_fit, png/basic_fit)."""
     stem = Path(stem)
     d = stem.parent / OUT_SUBDIRS[kind]
+    if sub:
+        d = d / sub
     d.mkdir(parents=True, exist_ok=True)
     return str(d / f"{stem.name}{suffix}")
 
@@ -556,11 +639,11 @@ def _natural_key(s):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
 
 
-def make_pipeline_grid(plot_name, root, pipelines=None, ncols=2, panel_width=10.0, dpi=150, ext=".png", out_dir=None):
+def make_pipeline_grid(plot_name, root, pipelines=None, ncols=2, panel_width=10.0, dpi=150, ext=".png", out_dir=None, png_sub=None):
     """Tile the plot called `plot_name` from every pipeline folder into one figure (2 columns by default, so six
     pipelines make 3 rows x 2 columns, filled row by row).
 
-    Looks for <root>/<pipeline>/png/<plot_name><ext> and writes <root>/summary/png/<plot_name><ext> (same name).
+    Looks for <root>/<pipeline>/png[/<png_sub>]/<plot_name><ext> and writes <root>/summary/png[/<png_sub>]/<plot_name><ext> (same name).
     pipelines=None uses every sub-folder of root that has the plot, in natural order (ObjDef9, 10, 11, ...); an explicit
     list keeps its order and shows a labelled empty panel for a pipeline whose plot is not there yet.
     Returns the output path, or None when no pipeline has the plot. The file is written under a temporary name and
@@ -575,11 +658,11 @@ def make_pipeline_grid(plot_name, root, pipelines=None, ncols=2, panel_width=10.
         name = name[: -len(ext)]
     if pipelines is None:
         pipelines = sorted((d.name for d in root.iterdir()
-                            if d.is_dir() and d.name != "summary" and (d / "png" / f"{name}{ext}").is_file()),
+                            if d.is_dir() and d.name != "summary" and (d / "png" / (png_sub or "") / f"{name}{ext}").is_file()),
                            key=_natural_key)
     imgs = {}
     for p in pipelines:
-        f = root / p / "png" / f"{name}{ext}"
+        f = root / p / "png" / (png_sub or "") / f"{name}{ext}"
         try:
             imgs[p] = mpimg.imread(str(f)) if f.is_file() else None
         except OSError:                                   # being written by another job right now
@@ -607,7 +690,7 @@ def make_pipeline_grid(plot_name, root, pipelines=None, ncols=2, panel_width=10.
         ax.set_title(p.replace("withHLT_", ""), fontsize=16, fontweight="bold", loc="left")
     for j in range(n, nrow * ncols):
         axes[j // ncols][j % ncols].axis("off")
-    out_dir = Path(out_dir) if out_dir else root / "summary" / "png"
+    out_dir = Path(out_dir) if out_dir else root / "summary" / "png" / (png_sub or "")
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{name}{ext}"
     tmp = out_dir / f".{name}.tmp{os.getpid()}{ext}"

@@ -74,6 +74,8 @@ class DataCard:
         self.process_rates = {}
         self.process_shapes = {}
         self.process_shape_systematics = {}
+        self.lumi_scale = None  # multiplies every signal/background rate via a frozen rateParam
+        self.auto_mc_stats = None  # (threshold, include_signal): written as '* autoMCStats threshold include_signal 1'
 
     def addProcess(self, process: Process):
         self.processes.append(process)
@@ -198,6 +200,15 @@ class DataCard:
         lines += self.constructObservations()
         lines += [""] * 2
         lines += self.constructSystematics()
+        if self.lumi_scale is not None:
+            # one global, frozen scale factor on all processes in all bins; run Combine with --freezeParameters lumiscale
+            lines += [""] * 2
+            lines.append(f"lumiscale  rateParam  *  *  {self.lumi_scale:.8g}")
+        if self.auto_mc_stats is not None:
+            # Barlow-Beeston(-lite) treatment of the per-bin MC statistical uncertainty (bin errors come from the histograms' sum of weights squared)
+            thr, inc = self.auto_mc_stats
+            lines += [""]
+            lines.append(f"* autoMCStats {thr:g} {int(bool(inc))} 1")
         output = "\n".join(lines) + "\n"
         return output
 
@@ -228,8 +239,8 @@ def _handleProcessSystematics(
                 syst_obj = Systematic(base_syst_name, "shape")
                 if syst_obj not in card.systematics:
                     card.addSystematic(syst_obj)
-
                 h_var = hist[{"systematic": syst_name}]
+                h_var = hist[{"variation": syst_name}]
                 rf[f"{process_name}_{syst_name}"] = flatten_if_2d(h_var)
                 card.setProcessSystematic(proc, syst_obj, channel, 1.0)
 
@@ -280,7 +291,7 @@ def _processList(
         )
 
 
-def _handleObservation(rf, card, observation, background, channel, root_file_name):
+def _handleObservation(rf, card, observation, background, channel, root_file_name, lumi_scale=None):
     if observation:
         if len(observation) != 1:
             raise ValueError("Observation must have exactly one element.")
@@ -302,6 +313,9 @@ def _handleObservation(rf, card, observation, background, channel, root_file_nam
                     hist = hist[{"variation": "nominal"}]
                 else:
                     hist = hist[{"variation": 0}]
+            if lumi_scale is not None:
+                # the pseudo-data is the sum of the backgrounds; the rateParam scales every process by lumi_scale, so scale it too
+                hist = hist * lumi_scale
             rf["data_obs"] = flatten_if_2d(hist)
             card.addObservation(channel, root_file_name, "data_obs", -1)
 
@@ -314,11 +328,17 @@ def writeDatacard(
     output_dir,
     observation=None,
     systematics_pattern=None,
+    lumi_scale=None,
+    auto_mc_stats=None,
+    auto_mc_stats_include_signal=True,
 ):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     card = DataCard()
+    card.lumi_scale = lumi_scale
+    if auto_mc_stats is not None:
+        card.auto_mc_stats = (float(auto_mc_stats), auto_mc_stats_include_signal)
 
     channel = Channel(channel_name)
     card.addChannel(channel)
@@ -349,7 +369,7 @@ def writeDatacard(
         )
 
     with uproot.update(root_file_path) as rf:
-        _handleObservation(rf, card, observation, background, channel, root_file_name)
+        _handleObservation(rf, card, observation, background, channel, root_file_name, lumi_scale=lumi_scale)
 
     datacard_content = card.dumps()
     datacard_path = output_dir / f"datacard_{channel_name}.txt"
@@ -359,7 +379,7 @@ def writeDatacard(
     return datacard_path
 
 
-def writeCountingExperimentScript(output_dir, datacard_paths):
+def writeCountingExperimentScript(output_dir, datacard_paths, lumi_scale=None):
     template_str = """#!/bin/bash
 
 # Auto-detected container execution
@@ -419,15 +439,15 @@ if [ "$DO_MERGE" = true ]; then
     echo "Merged card created: $MERGED_CARD"
 
     echo "Running combine for Merged Card"
-    $RUN_CMD combine -M Significance $MERGED_CARD > merged_significance.log
-    $RUN_CMD combine -M AsymptoticLimits $MERGED_CARD > merged_limits.log
+    $RUN_CMD combine -M Significance {{ freeze }}$MERGED_CARD > merged_significance.log
+    $RUN_CMD combine -M AsymptoticLimits {{ freeze }}$MERGED_CARD > merged_limits.log
 fi
 {% endif %}
 
 {% for path in datacards %}
 echo 'Running combine for {{ path.name }}'
-$RUN_CMD combine -M Significance {{ path.name }} | tee {{ path.stem }}_significance.log
-$RUN_CMD combine -M AsymptoticLimits {{ path.name }} | tee {{ path.stem }}_limits.log
+$RUN_CMD combine -M Significance {{ freeze }}{{ path.name }} | tee {{ path.stem }}_significance.log
+$RUN_CMD combine -M AsymptoticLimits {{ freeze }}{{ path.name }} | tee {{ path.stem }}_limits.log
 {% endfor %}
 """
     template = jinja2.Template(template_str)
@@ -435,7 +455,8 @@ $RUN_CMD combine -M AsymptoticLimits {{ path.name }} | tee {{ path.stem }}_limit
     # Ensure they are Path objects for .name and .stem access
     paths = [Path(p) for p in datacard_paths]
 
-    script_content = template.render(datacards=paths)
+    freeze = "--freezeParameters lumiscale " if lumi_scale is not None else ""
+    script_content = template.render(datacards=paths, freeze=freeze)
 
     script_path = Path(output_dir) / "run_combine.sh"
     with open(script_path, "w") as f:
@@ -449,6 +470,17 @@ class CombineDatacard(BasePostprocessor):
     output_name: str
     channel: str
     systematics: str | None = None
+    # Optional luminosity (rate) scale factor, e.g. 326.03/123 to go from 2024 to full Run 3. It is written to the card as
+    #   lumiscale rateParam * * <value>
+    # (every signal and background rate is multiplied by it) and Combine is run with --freezeParameters lumiscale.
+    lumi_scale: float | None = None
+    # Optional: add '* autoMCStats <threshold> <include signal> 1' to the card. Needs the MC variances in the histograms (GPBackground store_variance: true for fit: mc).
+    auto_mc_stats: float | None = None
+    auto_mc_stats_include_signal: bool = True
+
+    def __attrs_post_init__(self):
+        if self.lumi_scale is not None and not self.lumi_scale > 0:
+            raise ValueError(f"CombineDatacard.lumi_scale must be > 0, got {self.lumi_scale!r}")
 
     def getRunFuncs(self, group, prefix=None):
         signal = group["signal"]
@@ -476,6 +508,9 @@ class CombineDatacard(BasePostprocessor):
                 output_dir=formatted_output_dir,
                 channel_name=channel_name,
                 systematics_pattern=self.systematics,
+                lumi_scale=self.lumi_scale,
+                auto_mc_stats=self.auto_mc_stats,
+                auto_mc_stats_include_signal=self.auto_mc_stats_include_signal,
             )
 
 
@@ -487,6 +522,9 @@ def createDatacardsAndScript(
     observation=None,
     systematics_pattern=None,
     channel_name="bin1",
+    lumi_scale=None,
+    auto_mc_stats=None,
+    auto_mc_stats_include_signal=True,
 ):
     datacard_path = writeDatacard(
         channel_name=channel_name,
@@ -496,6 +534,9 @@ def createDatacardsAndScript(
         common_metadata=common_meta,
         output_dir=output_dir,
         systematics_pattern=systematics_pattern,
+        lumi_scale=lumi_scale,
+        auto_mc_stats=auto_mc_stats,
+        auto_mc_stats_include_signal=auto_mc_stats_include_signal,
     )
 
-    writeCountingExperimentScript(output_dir, [datacard_path])
+    writeCountingExperimentScript(output_dir, [datacard_path], lumi_scale=lumi_scale)
